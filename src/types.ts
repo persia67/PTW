@@ -55,4 +55,5 @@ export interface Permit {
   cancellationReason?: string;
   cancellationTime?: string;
   auditLog: AuditLogEntry[];
+  attachments?: string[];
 }

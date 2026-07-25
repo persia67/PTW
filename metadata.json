@@ -1,6 +1,6 @@
 {
   "name": "سیستم مدیریت پرمیت (PTW)",
   "description": "نرم افزار مدیریت مجوزهای کاری و LOTO ویژه واحد ایمنی و بهداشت حرفه‌ای (HSE)",
-  "requestFramePermissions": [],
+  "requestFramePermissions": ["camera"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

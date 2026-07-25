@@ -1,7 +1,8 @@
 import React, { useState, useRef } from 'react';
 import { Permit, PermitStatus } from '../types';
-import { ArrowRight, Printer, Download, ShieldCheck, Lock, Unlock, CheckCircle, Clock, XCircle, Archive, AlertTriangle } from 'lucide-react';
+import { ArrowRight, Printer, Download, ShieldCheck, Lock, Unlock, CheckCircle, Clock, XCircle, Archive, AlertTriangle, Camera } from 'lucide-react';
 import SignaturePad from './SignaturePad';
+import CameraCapture from './CameraCapture';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
@@ -13,6 +14,7 @@ interface PermitDetailsProps {
 
 export default function PermitDetails({ permit, onUpdate, onBack }: PermitDetailsProps) {
   const [showSignatureModal, setShowSignatureModal] = useState(false);
+  const [showCameraModal, setShowCameraModal] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
 
   const handlePrint = () => {
@@ -73,6 +75,12 @@ export default function PermitDetails({ permit, onUpdate, onBack }: PermitDetail
       hseApprovedBy: permit.hseApprovedBy || 'مسئول HSE',
       hseSignature: signature
     });
+  };
+
+  const handleCameraCapture = (dataUrl: string) => {
+    setShowCameraModal(false);
+    const newAttachments = [...(permit.attachments || []), dataUrl];
+    onUpdate(permit.id, { attachments: newAttachments });
   };
 
   const handleExtend = () => {
@@ -136,6 +144,9 @@ export default function PermitDetails({ permit, onUpdate, onBack }: PermitDetail
           </div>
           
           <div className="flex flex-wrap gap-3">
+            <button onClick={() => setShowCameraModal(true)} className="flex items-center gap-2 px-5 py-3 bg-white border-2 border-slate-900 text-slate-900 rounded-xl font-black hover:bg-slate-100 transition-colors uppercase tracking-widest text-sm">
+              <Camera className="w-5 h-5" /> عکس‌برداری
+            </button>
             <button onClick={handlePrint} className="flex items-center gap-2 px-5 py-3 bg-white border-2 border-slate-900 text-slate-900 rounded-xl font-black hover:bg-slate-100 transition-colors uppercase tracking-widest text-sm">
               <Printer className="w-5 h-5" /> چاپ
             </button>
@@ -331,7 +342,21 @@ export default function PermitDetails({ permit, onUpdate, onBack }: PermitDetail
           </div>
         )}
 
-        {/* Section 6: Audit Log */}
+        {/* Section 6: Attachments */}
+        {permit.attachments && permit.attachments.length > 0 && (
+          <div className="mt-10 pt-6 border-t-2 border-gray-300">
+            <h3 className="text-lg font-black text-slate-800 mb-4 tracking-tight">پیوست‌ها و مستندات تصویری</h3>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              {permit.attachments.map((imgUrl, idx) => (
+                <div key={idx} className="border-4 border-slate-200 rounded-xl overflow-hidden aspect-[4/3]">
+                  <img src={imgUrl} alt={`Attachment ${idx + 1}`} className="w-full h-full object-cover" />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Section 7: Audit Log */}
         {permit.auditLog && permit.auditLog.length > 0 && (
           <div className="mt-10 pt-6 border-t-2 border-gray-300 print:hidden">
             <h3 className="text-lg font-black text-slate-800 mb-4 tracking-tight">تاریخچه تغییرات و اقدام‌ها (Audit Log)</h3>
@@ -358,6 +383,13 @@ export default function PermitDetails({ permit, onUpdate, onBack }: PermitDetail
         <SignaturePad
           onSave={handleSignatureSave}
           onCancel={() => setShowSignatureModal(false)}
+        />
+      )}
+
+      {showCameraModal && (
+        <CameraCapture
+          onCapture={handleCameraCapture}
+          onCancel={() => setShowCameraModal(false)}
         />
       )}
     </div>
