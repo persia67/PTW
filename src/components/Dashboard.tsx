@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Permit, PermitStatus } from '../types';
-import { PlusCircle, FileText, Search, Clock, CheckCircle, XCircle, Archive, AlertTriangle } from 'lucide-react';
+import { PlusCircle, FileText, Search, Clock, CheckCircle, XCircle, Archive, AlertTriangle, FileSpreadsheet } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
+import ReportModal from './ReportModal';
 
 interface DashboardProps {
   permits: Permit[];
@@ -19,8 +20,9 @@ const statusMap: Record<PermitStatus, { label: string, color: string, icon: Reac
 };
 
 export default function Dashboard({ permits, onCreateNew, onViewPermit }: DashboardProps) {
-  const [searchTerm, setSearchTerm] = React.useState('');
-  const [filterStatus, setFilterStatus] = React.useState<PermitStatus | 'ALL'>('ALL');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterStatus, setFilterStatus] = useState<PermitStatus | 'ALL'>('ALL');
+  const [showReportModal, setShowReportModal] = useState(false);
 
   const filteredPermits = permits.filter((p) => {
     const matchesSearch = p.id.toLowerCase().includes(searchTerm.toLowerCase()) || 
@@ -52,6 +54,14 @@ export default function Dashboard({ permits, onCreateNew, onViewPermit }: Dashbo
         >
           <span>صدور مجوز جدید</span>
           <span className="text-2xl">+</span>
+        </button>
+
+        <button
+          onClick={() => setShowReportModal(true)}
+          className="bg-indigo-600 text-white p-4 text-xl font-bold rounded-lg flex items-center justify-between hover:bg-indigo-500 transition-colors"
+        >
+          <span>گزارش‌گیری</span>
+          <FileSpreadsheet className="w-6 h-6" />
         </button>
 
         <div className="mt-4 p-4 border border-slate-700 rounded-xl bg-slate-800/30">
@@ -201,6 +211,13 @@ export default function Dashboard({ permits, onCreateNew, onViewPermit }: Dashbo
           </div>
         </div>
       </main>
+
+      {showReportModal && (
+        <ReportModal 
+          permits={permits}
+          onClose={() => setShowReportModal(false)}
+        />
+      )}
     </div>
   );
 }
