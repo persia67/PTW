@@ -1,6 +1,9 @@
-import React, { useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import { Permit, PermitStatus } from '../types';
-import { ArrowRight, Printer, ShieldCheck, Lock, Unlock, CheckCircle, Clock, XCircle, Archive, AlertTriangle } from 'lucide-react';
+import { ArrowRight, Printer, Download, ShieldCheck, Lock, Unlock, CheckCircle, Clock, XCircle, Archive, AlertTriangle } from 'lucide-react';
+import SignaturePad from './SignaturePad';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 
 interface PermitDetailsProps {
   permit: Permit;
@@ -9,23 +12,67 @@ interface PermitDetailsProps {
 }
 
 export default function PermitDetails({ permit, onUpdate, onBack }: PermitDetailsProps) {
-  
+  const [showSignatureModal, setShowSignatureModal] = useState(false);
+  const printRef = useRef<HTMLDivElement>(null);
+
   const handlePrint = () => {
     window.print();
   };
 
+  const handleDownloadPDF = async () => {
+    if (!printRef.current) return;
+    
+    try {
+      const canvas = await html2canvas(printRef.current, {
+        scale: 2,
+        useCORS: true,
+        logging: false
+      });
+      
+      const imgData = canvas.toDataURL('image/jpeg', 1.0);
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4'
+      });
+      
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+      
+      pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight);
+      pdf.save(`permit-${permit.id}.pdf`);
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      alert('خطا در تولید فایل PDF');
+    }
+  };
+
   const handleStatusChange = (newStatus: PermitStatus) => {
+    if (newStatus === 'ACTIVE') {
+      if (permit.loto.required && permit.loto.status !== 'LOCKED') {
+        alert('پیش از تایید و فعال‌سازی مجوز، قفل‌های ایمنی (LOTO) باید اعمال و تایید شوند.');
+        return;
+      }
+      setShowSignatureModal(true);
+      return;
+    }
+
     if (newStatus === 'CANCELLED') {
       const reason = window.prompt('لطفا دلیل ابطال پرمیت را وارد کنید:');
       if (reason === null) return;
       onUpdate(permit.id, { status: newStatus, cancellationReason: reason, cancellationTime: new Date().toISOString() });
     } else {
-      if (newStatus === 'ACTIVE' && !permit.hseApprovedBy) {
-        onUpdate(permit.id, { status: newStatus, hseApprovedBy: 'مسئول HSE (تایید سیستم)' });
-      } else {
-        onUpdate(permit.id, { status: newStatus });
-      }
+      onUpdate(permit.id, { status: newStatus });
     }
+  };
+
+  const handleSignatureSave = (signature: string) => {
+    setShowSignatureModal(false);
+    onUpdate(permit.id, { 
+      status: 'ACTIVE', 
+      hseApprovedBy: permit.hseApprovedBy || 'مسئول HSE',
+      hseSignature: signature
+    });
   };
 
   const handleExtend = () => {
@@ -61,10 +108,14 @@ export default function PermitDetails({ permit, onUpdate, onBack }: PermitDetail
 
   const formatDate = (isoString?: string) => {
     if (!isoString) return '-';
-    return new Date(isoString).toLocaleString('fa-IR', { 
-      year: 'numeric', month: '2-digit', day: '2-digit', 
-      hour: '2-digit', minute: '2-digit' 
-    });
+    return new Intl.DateTimeFormat('fa-IR', {
+      calendar: 'persian',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(isoString));
   };
 
   return (
@@ -87,6 +138,9 @@ export default function PermitDetails({ permit, onUpdate, onBack }: PermitDetail
           <div className="flex flex-wrap gap-3">
             <button onClick={handlePrint} className="flex items-center gap-2 px-5 py-3 bg-white border-2 border-slate-900 text-slate-900 rounded-xl font-black hover:bg-slate-100 transition-colors uppercase tracking-widest text-sm">
               <Printer className="w-5 h-5" /> چاپ
+            </button>
+            <button onClick={handleDownloadPDF} className="flex items-center gap-2 px-5 py-3 bg-white border-2 border-slate-900 text-slate-900 rounded-xl font-black hover:bg-slate-100 transition-colors uppercase tracking-widest text-sm">
+              <Download className="w-5 h-5" /> دانلود PDF
             </button>
             
             {permit.status === 'DRAFT' && (
@@ -144,7 +198,7 @@ export default function PermitDetails({ permit, onUpdate, onBack }: PermitDetail
       </div>
 
       {/* Printable Area */}
-      <div className="bg-white rounded-3xl shadow-2xl border-4 border-slate-900 p-8 md:p-12 print:p-0 print:border-none print:shadow-none text-black relative overflow-hidden">
+      <div ref={printRef} className="bg-white rounded-3xl shadow-2xl border-4 border-slate-900 p-8 md:p-12 print:p-0 print:border-none print:shadow-none text-black relative overflow-hidden">
         
         {/* Header */}
         <div className="border-b-2 border-black pb-4 mb-6 flex justify-between items-center">
@@ -197,15 +251,25 @@ export default function PermitDetails({ permit, onUpdate, onBack }: PermitDetail
         {/* Section 3: LOTO */}
         <div className="mb-6">
           <h3 className="bg-gray-200 p-1 font-bold border border-black text-center mb-2">بخش ۳: سیستم قفل و برچسب ایمنی (LOTO)</h3>
-          <div className="border border-black p-3 flex items-center justify-between">
-            <div className="flex items-center gap-2 font-semibold">
-              نیاز به ایزولاسیون و قفل گذاری: {permit.loto.required ? '✅ دارد' : '❌ ندارد'}
+          <div className="border border-black p-3">
+            <div className="flex items-center justify-between mb-2 pb-2 border-b border-gray-300">
+              <div className="flex items-center gap-2 font-semibold">
+                نیاز به ایزولاسیون و قفل گذاری: {permit.loto.required ? '✅ دارد' : '❌ ندارد'}
+              </div>
+              {permit.loto.required && (
+                <div className="flex gap-6 text-sm">
+                  <div><span className="font-semibold">تجهیز:</span> {permit.loto.equipment}</div>
+                  <div><span className="font-semibold">شماره قفل:</span> {permit.loto.lockNumber}</div>
+                  <div><span className="font-semibold">وضعیت فعلی:</span> {permit.loto.status === 'LOCKED' ? '🔒 قفل شده' : permit.loto.status === 'UNLOCKED' ? '🔓 باز شده' : 'منتظر اقدام'}</div>
+                </div>
+              )}
             </div>
-            {permit.loto.required && (
-              <div className="flex gap-6 text-sm">
-                <div><span className="font-semibold">تجهیز:</span> {permit.loto.equipment}</div>
-                <div><span className="font-semibold">شماره قفل:</span> {permit.loto.lockNumber}</div>
-                <div><span className="font-semibold">وضعیت فعلی:</span> {permit.loto.status === 'LOCKED' ? '🔒 قفل شده' : permit.loto.status === 'UNLOCKED' ? '🔓 باز شده' : 'منتظر اقدام'}</div>
+            {permit.loto.required && permit.loto.isolationPoints && permit.loto.isolationPoints.length > 0 && (
+              <div className="mt-2">
+                <span className="font-semibold text-sm block mb-1 text-gray-700">نقاط ایزولاسیون تایید شده:</span>
+                <ul className="list-disc list-inside text-sm space-y-1">
+                  {permit.loto.isolationPoints.map(p => <li key={p}>{p}</li>)}
+                </ul>
               </div>
             )}
           </div>
@@ -246,7 +310,13 @@ export default function PermitDetails({ permit, onUpdate, onBack }: PermitDetail
               <div className="space-y-6">
                 <span className="font-semibold block">تاییدیه ایمنی (HSE)</span>
                 <div>{permit.hseApprovedBy || '...................'}</div>
-                <div className="border-t border-dashed border-gray-400 mx-4 pt-1 text-gray-500">امضا</div>
+                {permit.hseSignature ? (
+                  <div className="h-16 flex items-center justify-center">
+                    <img src={permit.hseSignature} alt="امضای HSE" className="max-h-full" />
+                  </div>
+                ) : (
+                  <div className="border-t border-dashed border-gray-400 mx-4 pt-1 text-gray-500">امضا</div>
+                )}
               </div>
             </div>
           </div>
@@ -261,7 +331,35 @@ export default function PermitDetails({ permit, onUpdate, onBack }: PermitDetail
           </div>
         )}
 
+        {/* Section 6: Audit Log */}
+        {permit.auditLog && permit.auditLog.length > 0 && (
+          <div className="mt-10 pt-6 border-t-2 border-gray-300 print:hidden">
+            <h3 className="text-lg font-black text-slate-800 mb-4 tracking-tight">تاریخچه تغییرات و اقدام‌ها (Audit Log)</h3>
+            <div className="space-y-3">
+              {permit.auditLog.map(log => (
+                <div key={log.id} className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                  <div>
+                    <div className="font-bold text-slate-800">{log.action}</div>
+                    {log.details && <div className="text-sm text-slate-600 mt-1">جزئیات: {log.details}</div>}
+                    <div className="text-sm text-slate-500 mt-1">مسئول: {log.performedBy}</div>
+                  </div>
+                  <div className="text-sm font-mono text-slate-400 dir-ltr bg-white px-3 py-1.5 rounded-lg border border-slate-100 shadow-sm">
+                    {formatDate(log.timestamp)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
       </div>
+
+      {showSignatureModal && (
+        <SignaturePad
+          onSave={handleSignatureSave}
+          onCancel={() => setShowSignatureModal(false)}
+        />
+      )}
     </div>
   );
 }

@@ -28,12 +28,46 @@ export function usePermits() {
   }, [permits, isLoaded]);
 
   const addPermit = (permit: Permit) => {
-    setPermits((prev) => [permit, ...prev]);
+    const newPermit = {
+      ...permit,
+      auditLog: [{
+        id: crypto.randomUUID(),
+        action: 'ایجاد درخواست اولیه',
+        performedBy: permit.requestedBy || 'کاربر سیستم',
+        timestamp: new Date().toISOString()
+      }]
+    };
+    setPermits((prev) => [newPermit, ...prev]);
   };
 
-  const updatePermit = (id: string, updates: Partial<Permit>) => {
+  const updatePermit = (id: string, updates: Partial<Permit>, actionMsg?: string) => {
     setPermits((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, ...updates, updatedAt: new Date().toISOString() } : p))
+      prev.map((p) => {
+        if (p.id !== id) return p;
+        
+        let action = actionMsg || 'ویرایش اطلاعات پرمیت';
+        if (updates.status && updates.status !== p.status) {
+          action = `تغییر وضعیت به ${updates.status}`;
+        }
+        if (updates.loto?.status && updates.loto.status !== p.loto.status) {
+          action = `تغییر وضعیت LOTO به ${updates.loto.status}`;
+        }
+
+        const newLogEntry = {
+          id: crypto.randomUUID(),
+          action,
+          performedBy: updates.hseApprovedBy || p.hseApprovedBy || 'مسئول سیستم',
+          timestamp: new Date().toISOString(),
+          details: updates.cancellationReason
+        };
+
+        return { 
+          ...p, 
+          ...updates, 
+          updatedAt: new Date().toISOString(),
+          auditLog: [...(p.auditLog || []), newLogEntry]
+        };
+      })
     );
   };
 

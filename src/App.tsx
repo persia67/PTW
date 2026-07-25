@@ -55,7 +55,7 @@ export default function App() {
             {new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}
           </div>
           <div className="text-sm opacity-50">
-            {new Date().toLocaleDateString('fa-IR')}
+            {new Intl.DateTimeFormat('fa-IR', { calendar: 'persian', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())}
           </div>
         </div>
       </header>

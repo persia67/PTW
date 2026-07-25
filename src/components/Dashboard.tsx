@@ -1,6 +1,7 @@
 import React from 'react';
 import { Permit, PermitStatus } from '../types';
 import { PlusCircle, FileText, Search, Clock, CheckCircle, XCircle, Archive, AlertTriangle } from 'lucide-react';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 
 interface DashboardProps {
   permits: Permit[];
@@ -24,10 +25,22 @@ export default function Dashboard({ permits, onCreateNew, onViewPermit }: Dashbo
   const filteredPermits = permits.filter((p) => {
     const matchesSearch = p.id.toLowerCase().includes(searchTerm.toLowerCase()) || 
                           p.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          p.location.toLowerCase().includes(searchTerm.toLowerCase());
+                          p.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                          p.requestedBy.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                          p.workTypes.join(' ').toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = filterStatus === 'ALL' || p.status === filterStatus;
     return matchesSearch && matchesStatus;
   });
+
+  const activeCount = permits.filter(p => p.status === 'ACTIVE' || p.status === 'EXTENDED').length;
+  const closedCount = permits.filter(p => p.status === 'CLOSED' || p.status === 'CANCELLED').length;
+  const pendingLotoCount = permits.filter(p => p.loto.required && p.loto.status !== 'LOCKED' && p.status !== 'CLOSED' && p.status !== 'CANCELLED').length;
+
+  const chartData = [
+    { name: 'فعال', value: activeCount, color: '#10b981' },
+    { name: 'منقضی شده', value: closedCount, color: '#64748b' },
+    { name: 'در انتظار لوتو', value: pendingLotoCount, color: '#f59e0b' },
+  ].filter(d => d.value > 0);
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-12 gap-6 h-full">
@@ -50,15 +63,43 @@ export default function Dashboard({ permits, onCreateNew, onViewPermit }: Dashbo
           <div className="flex justify-between text-sm mb-2 text-slate-300">
             <span>مجوزهای فعال</span>
             <span className="font-mono font-bold text-emerald-400">
-              {permits.filter(p => p.status === 'ACTIVE' || p.status === 'EXTENDED').length}
+              {activeCount}
             </span>
           </div>
-          <div className="flex justify-between text-sm text-slate-300">
+          <div className="flex justify-between text-sm text-slate-300 mb-6">
             <span>نیاز به LOTO</span>
             <span className="font-mono font-bold text-red-400">
               {permits.filter(p => p.loto.required && p.status !== 'CLOSED' && p.status !== 'CANCELLED').length}
             </span>
           </div>
+
+          {chartData.length > 0 && (
+            <div className="h-48 w-full mt-4 border-t border-slate-700 pt-6">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={chartData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={40}
+                    outerRadius={60}
+                    paddingAngle={5}
+                    dataKey="value"
+                    stroke="none"
+                  >
+                    {chartData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip 
+                    contentStyle={{ backgroundColor: '#1e293b', border: 'none', borderRadius: '8px', color: '#f1f5f9' }}
+                    itemStyle={{ color: '#f1f5f9' }}
+                  />
+                  <Legend wrapperStyle={{ fontSize: '11px' }} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </div>
       </nav>
 
@@ -69,7 +110,7 @@ export default function Dashboard({ permits, onCreateNew, onViewPermit }: Dashbo
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
             <input
               type="text"
-              placeholder="جستجو در شماره مجوز، عنوان، مکان..."
+              placeholder="جستجو در شماره مجوز، عنوان، مکان، متقاضی، نوع کار..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-4 pr-10 py-3 bg-white border-2 border-slate-200 rounded-xl font-medium focus:ring-0 focus:border-slate-800 transition-colors outline-none"
@@ -149,7 +190,7 @@ export default function Dashboard({ permits, onCreateNew, onViewPermit }: Dashbo
                           </span>
                         </td>
                         <td className="px-6 py-4 text-slate-500 text-sm font-mono dir-ltr text-right">
-                          {new Date(permit.createdAt).toLocaleDateString('fa-IR', { year: 'numeric', month: '2-digit', day: '2-digit' })}
+                          {new Intl.DateTimeFormat('fa-IR', { calendar: 'persian', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(permit.createdAt))}
                         </td>
                       </tr>
                     )

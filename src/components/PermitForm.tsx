@@ -26,6 +26,15 @@ const HAZARDS = [
   'قطعات متحرک دستگاه'
 ];
 
+const ISOLATION_POINTS = [
+  'قطع تغذیه اصلی برق (تابلو قدرت)',
+  'تخلیه فشار پنوماتیک / هیدرولیک',
+  'بستن شیرهای ورودی مواد خطرناک',
+  'تخلیه مواد باقیمانده در خطوط',
+  'نصب موانع فیزیکی (Blind/Spade)',
+  'قفل کردن مکانیزم‌های متحرک'
+];
+
 export default function PermitForm({ initialData, onSave, onCancel }: PermitFormProps) {
   const [formData, setFormData] = useState({
     title: initialData?.title || '',
@@ -45,6 +54,7 @@ export default function PermitForm({ initialData, onSave, onCancel }: PermitForm
     required: initialData?.loto.required || false,
     equipment: initialData?.loto.equipment || '',
     lockNumber: initialData?.loto.lockNumber || '',
+    isolationPoints: initialData?.loto.isolationPoints || [],
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -62,8 +72,22 @@ export default function PermitForm({ initialData, onSave, onCancel }: PermitForm
     });
   };
 
+  const handleIsolationPointToggle = (point: string) => {
+    setLoto(prev => {
+      const current = prev.isolationPoints;
+      if (current.includes(point)) {
+        return { ...prev, isolationPoints: current.filter(p => p !== point) };
+      }
+      return { ...prev, isolationPoints: [...current, point] };
+    });
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (loto.required && loto.isolationPoints.length === 0) {
+      alert('برای تجهیزاتی که نیاز به قفل دارند، حداقل یک نقطه ایزولاسیون باید تایید شود.');
+      return;
+    }
     onSave({
       ...formData,
       startTime: new Date(formData.startTime).toISOString(),
@@ -72,6 +96,7 @@ export default function PermitForm({ initialData, onSave, onCancel }: PermitForm
         required: loto.required,
         equipment: loto.equipment,
         lockNumber: loto.lockNumber,
+        isolationPoints: loto.isolationPoints,
         status: loto.required ? 'NOT_REQUIRED' : 'NOT_REQUIRED', // Initial status
         appliedBy: '',
         appliedAt: '',
@@ -180,16 +205,34 @@ export default function PermitForm({ initialData, onSave, onCancel }: PermitForm
             </label>
             
             {loto.required && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6 pt-6 border-t-2 border-red-200">
-                <div>
-                  <label className="block text-xs font-bold text-red-700 uppercase tracking-widest mb-2">نام/کد تجهیز *</label>
-                  <input required={loto.required} type="text" value={loto.equipment} onChange={(e) => setLoto(prev => ({ ...prev, equipment: e.target.value }))} className="w-full p-3 bg-white border-2 border-red-300 rounded-xl font-bold focus:ring-0 focus:border-red-500 transition-colors outline-none" />
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6 pt-6 border-t-2 border-red-200">
+                  <div>
+                    <label className="block text-xs font-bold text-red-700 uppercase tracking-widest mb-2">نام/کد تجهیز *</label>
+                    <input required={loto.required} type="text" value={loto.equipment} onChange={(e) => setLoto(prev => ({ ...prev, equipment: e.target.value }))} className="w-full p-3 bg-white border-2 border-red-300 rounded-xl font-bold focus:ring-0 focus:border-red-500 transition-colors outline-none" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-red-700 uppercase tracking-widest mb-2">شماره قفل ایمنی *</label>
+                    <input required={loto.required} type="text" value={loto.lockNumber} onChange={(e) => setLoto(prev => ({ ...prev, lockNumber: e.target.value }))} className="w-full p-3 bg-white border-2 border-red-300 rounded-xl font-bold focus:ring-0 focus:border-red-500 transition-colors outline-none" />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-red-700 uppercase tracking-widest mb-2">شماره قفل ایمنی *</label>
-                  <input required={loto.required} type="text" value={loto.lockNumber} onChange={(e) => setLoto(prev => ({ ...prev, lockNumber: e.target.value }))} className="w-full p-3 bg-white border-2 border-red-300 rounded-xl font-bold focus:ring-0 focus:border-red-500 transition-colors outline-none" />
+                <div className="mt-6 pt-6 border-t-2 border-red-200">
+                  <h4 className="text-sm font-black text-red-800 mb-4 tracking-wide uppercase">چک‌لیست نقاط ایزولاسیون و کنترل انرژی</h4>
+                  <p className="text-xs font-bold text-red-600 mb-4 opacity-80">
+                    برای صدور مجوز، حداقل یک نقطه ایزولاسیون باید تایید شود.
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {ISOLATION_POINTS.map(point => (
+                      <label key={point} className="flex items-center gap-3 cursor-pointer group bg-white/50 p-3 rounded-xl border-2 border-transparent hover:border-red-200 transition-colors">
+                        <div className={`w-6 h-6 rounded flex items-center justify-center border-2 transition-colors ${loto.isolationPoints.includes(point) ? 'border-red-500 bg-red-100 text-red-600' : 'border-slate-300 bg-white group-hover:border-red-300'}`} onClick={() => handleIsolationPointToggle(point)}>
+                          {loto.isolationPoints.includes(point) && <span className="font-bold text-xs">✓</span>}
+                        </div>
+                        <span className="text-sm font-bold text-slate-700">{point}</span>
+                      </label>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              </>
             )}
           </section>
 
