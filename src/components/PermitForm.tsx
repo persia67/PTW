@@ -69,6 +69,36 @@ export default function PermitForm({ initialData, onSave, onCancel }: PermitForm
     isolationPoints: initialData?.loto.isolationPoints || [],
   });
 
+  const [lastSaved, setLastSaved] = useState<Date | null>(null);
+
+  // Load draft on mount
+  React.useEffect(() => {
+    if (!initialData) {
+      const draft = localStorage.getItem('ptw_form_draft');
+      if (draft) {
+        try {
+          const parsed = JSON.parse(draft);
+          if (parsed.formData) setFormData(parsed.formData);
+          if (parsed.loto) setLoto(parsed.loto);
+        } catch (e) {
+          console.error('Error loading draft', e);
+        }
+      }
+    }
+  }, [initialData]);
+
+  // Scheduled autosave
+  React.useEffect(() => {
+    if (!initialData) {
+      const timer = setInterval(() => {
+        localStorage.setItem('ptw_form_draft', JSON.stringify({ formData, loto }));
+        setLastSaved(new Date());
+      }, 5000); // Save every 5 seconds
+
+      return () => clearInterval(timer);
+    }
+  }, [formData, loto, initialData]);
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
@@ -100,6 +130,12 @@ export default function PermitForm({ initialData, onSave, onCancel }: PermitForm
       alert('برای تجهیزاتی که نیاز به قفل دارند، حداقل یک نقطه ایزولاسیون باید تایید شود.');
       return;
     }
+    
+    // Clear draft on successful submit
+    if (!initialData) {
+      localStorage.removeItem('ptw_form_draft');
+    }
+
     onSave({
       ...formData,
       startTime: new Date(formData.startTime).toISOString(),
@@ -124,9 +160,14 @@ export default function PermitForm({ initialData, onSave, onCancel }: PermitForm
         <button onClick={onCancel} className="text-slate-500 hover:text-slate-900 transition-colors bg-white p-2 rounded-xl border-2 border-slate-200">
           <ArrowRight className="w-6 h-6" />
         </button>
-        <h1 className="text-3xl font-black text-slate-900 uppercase tracking-tight">
+        <h1 className="text-3xl font-black text-slate-900 uppercase tracking-tight flex-1">
           {initialData ? 'ویرایش مجوز' : 'صدور مجوز جدید'}
         </h1>
+        {lastSaved && !initialData && (
+          <div className="text-sm font-bold text-slate-500 bg-slate-200 px-3 py-1.5 rounded-lg flex items-center gap-2">
+            <Save className="w-4 h-4" /> ذخیره خودکار: {lastSaved.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+          </div>
+        )}
       </div>
 
       <form onSubmit={handleSubmit}>
