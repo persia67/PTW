@@ -35,6 +35,7 @@ export interface Permit {
   location: string;
   workTypes: string[];
   hazards: string[];
+  ppe: string[];
   specialConditions: string;
 
   loto: LotoDetails;

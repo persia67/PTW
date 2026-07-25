@@ -242,8 +242,8 @@ export default function PermitDetails({ permit, onUpdate, onBack }: PermitDetail
 
         {/* Section 2: Types & Hazards */}
         <div className="mb-6">
-          <h3 className="bg-gray-200 p-1 font-bold border border-black text-center mb-2">بخش ۲: نوع کار و شناسایی خطرات</h3>
-          <div className="grid grid-cols-2 gap-4">
+          <h3 className="bg-gray-200 p-1 font-bold border border-black text-center mb-2">بخش ۲: نوع کار، خطرات و الزامات ایمنی</h3>
+          <div className="grid grid-cols-3 gap-4">
             <div className="border border-black p-3">
               <span className="font-semibold text-gray-700 block mb-2 border-b border-gray-300 pb-1">نوع پرمیت:</span>
               <ul className="list-disc list-inside text-sm space-y-1">
@@ -254,6 +254,12 @@ export default function PermitDetails({ permit, onUpdate, onBack }: PermitDetail
               <span className="font-semibold text-gray-700 block mb-2 border-b border-gray-300 pb-1">خطرات بالقوه:</span>
               <ul className="list-disc list-inside text-sm space-y-1">
                 {permit.hazards.map(h => <li key={h}>{h}</li>)}
+              </ul>
+            </div>
+            <div className="border border-black p-3">
+              <span className="font-semibold text-gray-700 block mb-2 border-b border-gray-300 pb-1">تجهیزات PPE:</span>
+              <ul className="list-disc list-inside text-sm space-y-1">
+                {permit.ppe && permit.ppe.length > 0 ? permit.ppe.map(p => <li key={p}>{p}</li>) : <li className="text-gray-500">موردی ثبت نشده</li>}
               </ul>
             </div>
           </div>

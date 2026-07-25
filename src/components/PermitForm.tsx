@@ -26,6 +26,17 @@ const HAZARDS = [
   'قطعات متحرک دستگاه'
 ];
 
+const PPE_LIST = [
+  'کلاه ایمنی',
+  'عینک ایمنی',
+  'محافظ گوش',
+  'دستکش ایمنی',
+  'کفش ایمنی',
+  'هارنس (کمربند ایمنی)',
+  'ماسک تنفسی',
+  'لباس کار مقاوم در برابر حریق'
+];
+
 const ISOLATION_POINTS = [
   'قطع تغذیه اصلی برق (تابلو قدرت)',
   'تخلیه فشار پنوماتیک / هیدرولیک',
@@ -42,6 +53,7 @@ export default function PermitForm({ initialData, onSave, onCancel }: PermitForm
     location: initialData?.location || '',
     workTypes: initialData?.workTypes || [],
     hazards: initialData?.hazards || [],
+    ppe: initialData?.ppe || [],
     specialConditions: initialData?.specialConditions || '',
     requestedBy: initialData?.requestedBy || '',
     issuedBy: initialData?.issuedBy || '',
@@ -62,7 +74,7 @@ export default function PermitForm({ initialData, onSave, onCancel }: PermitForm
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleCheckboxChange = (field: 'workTypes' | 'hazards', value: string) => {
+  const handleCheckboxChange = (field: 'workTypes' | 'hazards' | 'ppe', value: string) => {
     setFormData(prev => {
       const current = prev[field];
       if (current.includes(value)) {
@@ -147,7 +159,7 @@ export default function PermitForm({ initialData, onSave, onCancel }: PermitForm
                 <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-4">نوع پرمیت (چند انتخاب)</label>
                 <div className="space-y-3">
                   {WORK_TYPES.map(type => (
-                    <label key={type} className="flex items-center gap-3 cursor-pointer group">
+                    <label key={type} className="flex items-center gap-3 cursor-pointer group" onClick={() => handleCheckboxChange('workTypes', type)}>
                       <div className={`w-6 h-6 rounded flex items-center justify-center border-2 transition-colors ${formData.workTypes.includes(type) ? 'border-emerald-500 bg-emerald-100 text-emerald-600' : 'border-slate-300 bg-slate-50 group-hover:border-slate-400'}`}>
                         {formData.workTypes.includes(type) && <span className="font-bold text-xs">✓</span>}
                       </div>
@@ -160,7 +172,7 @@ export default function PermitForm({ initialData, onSave, onCancel }: PermitForm
                 <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-4">خطرات بالقوه</label>
                 <div className="space-y-3">
                   {HAZARDS.map(hazard => (
-                    <label key={hazard} className="flex items-center gap-3 cursor-pointer group">
+                    <label key={hazard} className="flex items-center gap-3 cursor-pointer group" onClick={() => handleCheckboxChange('hazards', hazard)}>
                       <div className={`w-6 h-6 rounded flex items-center justify-center border-2 transition-colors ${formData.hazards.includes(hazard) ? 'border-amber-500 bg-amber-100 text-amber-600' : 'border-slate-300 bg-slate-50 group-hover:border-slate-400'}`}>
                         {formData.hazards.includes(hazard) && <span className="font-bold text-xs">✓</span>}
                       </div>
@@ -168,6 +180,20 @@ export default function PermitForm({ initialData, onSave, onCancel }: PermitForm
                     </label>
                   ))}
                 </div>
+              </div>
+            </div>
+
+            <div className="bg-white p-6 rounded-2xl border-2 border-slate-100 mt-8">
+              <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-4">تجهیزات حفاظت فردی (PPE)</label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                {PPE_LIST.map(ppe => (
+                  <label key={ppe} className="flex items-center gap-3 cursor-pointer group" onClick={() => handleCheckboxChange('ppe', ppe)}>
+                    <div className={`w-6 h-6 rounded flex items-center justify-center border-2 transition-colors ${formData.ppe.includes(ppe) ? 'border-indigo-500 bg-indigo-100 text-indigo-600' : 'border-slate-300 bg-slate-50 group-hover:border-slate-400'}`}>
+                      {formData.ppe.includes(ppe) && <span className="font-bold text-xs">✓</span>}
+                    </div>
+                    <span className="text-sm font-bold text-slate-700">{ppe}</span>
+                  </label>
+                ))}
               </div>
             </div>
           </section>
