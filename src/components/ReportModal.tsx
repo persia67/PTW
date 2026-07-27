@@ -66,13 +66,13 @@ export default function ReportModal({ permits, onClose }: ReportModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-      <div className="bg-[#141417] border border-white/10 p-6 w-full max-w-md flex flex-col shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200">
+      <div className="bg-[#141417] border border-white/15 rounded-xl p-6 w-full max-w-md flex flex-col shadow-2xl">
         <div className="flex justify-between items-center mb-6 border-b border-white/10 pb-4">
           <h3 className="text-lg font-bold text-white uppercase tracking-tight flex items-center gap-2 font-vazir">
-            <FileSpreadsheet className="w-5 h-5 text-[#ff4d00]" /> گزارش‌گیری و آمار
+            <FileSpreadsheet className="w-5 h-5 text-[#ff4d00]" /> گزارش‌گیری و خروجی آمار
           </h3>
-          <button onClick={onClose} className="p-1.5 hover:bg-white/10 transition-colors text-white border border-white/10 cursor-pointer">
+          <button onClick={onClose} className="p-1.5 hover:bg-white/10 rounded-md transition-colors text-white border border-white/10 cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -81,38 +81,38 @@ export default function ReportModal({ permits, onClose }: ReportModalProps) {
           <div>
             <label className="block font-mono text-xs text-[#ff4d00] font-bold uppercase tracking-wider mb-3">// انتخاب بازه زمانی گزارش:</label>
             <div className="flex flex-col gap-2.5">
-              <label className={`flex items-center gap-3 p-3 border cursor-pointer transition-colors ${period === 'WEEKLY' ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white' : 'border-white/10 bg-[#0c0c0e] hover:border-white/30 text-white/80'}`}>
+              <label className={`flex items-center gap-3 p-3.5 rounded-lg border cursor-pointer transition-all ${period === 'WEEKLY' ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white shadow-[0_0_10px_rgba(255,77,0,0.15)]' : 'border-white/10 bg-[#0c0c0e] hover:border-white/30 text-white/80'}`}>
                 <input 
                   type="radio" 
                   name="period" 
                   value="WEEKLY" 
                   checked={period === 'WEEKLY'} 
                   onChange={() => setPeriod('WEEKLY')} 
-                  className="accent-[#ff4d00]"
+                  className="accent-[#ff4d00] w-4 h-4 cursor-pointer"
                 />
                 <span className="text-sm font-bold">هفتگی (۷ روز گذشته)</span>
               </label>
               
-              <label className={`flex items-center gap-3 p-3 border cursor-pointer transition-colors ${period === 'MONTHLY' ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white' : 'border-white/10 bg-[#0c0c0e] hover:border-white/30 text-white/80'}`}>
+              <label className={`flex items-center gap-3 p-3.5 rounded-lg border cursor-pointer transition-all ${period === 'MONTHLY' ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white shadow-[0_0_10px_rgba(255,77,0,0.15)]' : 'border-white/10 bg-[#0c0c0e] hover:border-white/30 text-white/80'}`}>
                 <input 
                   type="radio" 
                   name="period" 
                   value="MONTHLY" 
                   checked={period === 'MONTHLY'} 
                   onChange={() => setPeriod('MONTHLY')} 
-                  className="accent-[#ff4d00]"
+                  className="accent-[#ff4d00] w-4 h-4 cursor-pointer"
                 />
                 <span className="text-sm font-bold">ماهانه (۳۰ روز گذشته)</span>
               </label>
               
-              <label className={`flex items-center gap-3 p-3 border cursor-pointer transition-colors ${period === 'ALL' ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white' : 'border-white/10 bg-[#0c0c0e] hover:border-white/30 text-white/80'}`}>
+              <label className={`flex items-center gap-3 p-3.5 rounded-lg border cursor-pointer transition-all ${period === 'ALL' ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white shadow-[0_0_10px_rgba(255,77,0,0.15)]' : 'border-white/10 bg-[#0c0c0e] hover:border-white/30 text-white/80'}`}>
                 <input 
                   type="radio" 
                   name="period" 
                   value="ALL" 
                   checked={period === 'ALL'} 
                   onChange={() => setPeriod('ALL')} 
-                  className="accent-[#ff4d00]"
+                  className="accent-[#ff4d00] w-4 h-4 cursor-pointer"
                 />
                 <span className="text-sm font-bold">کل زمان‌ها</span>
               </label>
@@ -121,9 +121,9 @@ export default function ReportModal({ permits, onClose }: ReportModalProps) {
 
           <button 
             onClick={handleExportCSV}
-            className="btn-primary w-full flex items-center justify-center gap-2 py-3.5 text-xs font-black tracking-wider cursor-pointer"
+            className="btn-primary w-full flex items-center justify-center gap-2 py-3.5 rounded-lg text-xs font-black tracking-wider cursor-pointer shadow-lg hover:shadow-[0_0_15px_rgba(255,77,0,0.4)]"
           >
-            <Download className="w-4 h-4" /> دریافت فایل CSV
+            <Download className="w-4 h-4" /> دریافت فایل اکسل / CSV
           </button>
         </div>
       </div>

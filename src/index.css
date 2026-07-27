@@ -73,6 +73,21 @@ body {
   letter-spacing: 0.05em;
 }
 
+.glow-card {
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.glow-card:hover {
+  border-color: rgba(255, 77, 0, 0.4);
+  box-shadow: 0 0 20px -5px rgba(255, 77, 0, 0.15);
+  transform: translateY(-2px);
+}
+
+.glass-panel {
+  background: rgba(20, 20, 23, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
 .btn-main, .btn-primary {
   background-color: var(--accent);
   color: #000000;
@@ -80,13 +95,16 @@ body {
   font-family: 'JetBrains Mono', monospace;
   text-transform: uppercase;
   border: 1px solid var(--accent);
-  transition: all 0.15s ease;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 0 12px -3px rgba(255, 77, 0, 0.35);
 }
 
 .btn-main:hover, .btn-primary:hover {
   background-color: #ff661a;
   border-color: #ff661a;
   color: #000000;
+  box-shadow: 0 0 20px 0px rgba(255, 77, 0, 0.5);
+  transform: translateY(-1px);
 }
 
 .btn-outline, .btn-secondary {
@@ -96,13 +114,14 @@ body {
   font-family: 'JetBrains Mono', monospace;
   text-transform: uppercase;
   border: 1px solid var(--border);
-  transition: all 0.15s ease;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-outline:hover, .btn-secondary:hover {
-  background-color: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.18);
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.25);
   color: #ffffff;
+  transform: translateY(-1px);
 }
 
 .btn-accent {
