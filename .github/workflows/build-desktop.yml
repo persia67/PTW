@@ -69,9 +69,11 @@ jobs:
 
       - name: Upload Build Artifacts to Actions
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: DanialSteel_PTW_${{ env.VERSION }}_Installer
           path: desktop-dist/*
+          retention-days: 1
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2

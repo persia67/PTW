@@ -19,14 +19,15 @@ jobs:
         run: npm install
       - name: Build Web App (Relative Paths)
         run: npx vite build --base ./
-      - name: Upload Web Build
+      - name: Upload Web Build (Optional Artifact)
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: web-dist
           path: dist
+          retention-days: 1
 
   build-android:
-    needs: build-web
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,15 +40,14 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: '17'
+      - name: Install dependencies
+        run: npm install
+      - name: Build Web App
+        run: npx vite build --base ./
       - name: Install Capacitor
         run: |
           npm install @capacitor/core
           npm install -D @capacitor/cli @capacitor/android
-      - name: Download Web Build
-        uses: actions/download-artifact@v4
-        with:
-          name: web-dist
-          path: dist
       - name: Initialize Android App
         run: |
           npx cap init "HSE Permit" "com.hse.permit" --web-dir dist
@@ -57,14 +57,15 @@ jobs:
         run: |
           cd android
           ./gradlew assembleDebug
-      - name: Upload Android APK
+      - name: Upload Android APK Artifact
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: HSE-Permit-Android-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 1
 
   build-windows:
-    needs: build-web
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -72,11 +73,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Download Web Build
-        uses: actions/download-artifact@v4
-        with:
-          name: web-dist
-          path: dist
+      - name: Install dependencies
+        run: npm install
+      - name: Build Web App
+        run: npx vite build --base ./
       - name: Setup Electron
         shell: bash
         run: |
@@ -89,11 +89,13 @@ jobs:
           node -e "const fs = require('fs'); const pkg = JSON.parse(fs.readFileSync('package.json')); pkg.main = 'main.cjs'; pkg.build = { appId: 'com.hse.permit', productName: 'HSE Permit', win: { target: 'nsis' }, directories: { output: 'release' } }; fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));"
       - name: Build Windows Installer
         run: npx electron-builder --win
-      - name: Upload Windows Installer
+      - name: Upload Windows Installer Artifact
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: HSE-Permit-Windows-Installer
           path: release/*.exe
+          retention-days: 1
 
   release:
     needs: [build-android, build-windows]
@@ -103,16 +105,19 @@ jobs:
     steps:
       - name: Download Android APK
         uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: HSE-Permit-Android-APK
           path: release-artifacts/android
       - name: Download Windows Installer
         uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: HSE-Permit-Windows-Installer
           path: release-artifacts/windows
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
+        continue-on-error: true
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: Release v1.0.${{ github.run_number }}
@@ -120,3 +125,4 @@ jobs:
             release-artifacts/android/*.apk
             release-artifacts/windows/*.exe
           generate_release_notes: true
+
