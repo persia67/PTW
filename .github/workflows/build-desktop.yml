@@ -1,5 +1,8 @@
 name: Desktop Installer Auto-Build & GitHub Release (Tauri & Standalone)
 
+permissions:
+  contents: write
+
 on:
   push:
     branches:
