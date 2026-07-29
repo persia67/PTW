@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
-import { Permit, PermitStatus } from '../types';
-import { ArrowRight, Printer, Download, Lock, Unlock, CheckCircle, Clock, XCircle, Archive, Camera, AlertTriangle, PhoneCall } from 'lucide-react';
+import { Permit, PermitStatus, UserRole } from '../types';
+import { ArrowRight, Printer, Download, Lock, Unlock, CheckCircle, Clock, XCircle, Archive, Camera, AlertTriangle, PhoneCall, ShieldCheck, Check } from 'lucide-react';
 import SignaturePad from './SignaturePad';
 import CameraCapture from './CameraCapture';
 import jsPDF from 'jspdf';
@@ -9,12 +9,14 @@ import { formatJalali } from '../utils/dateUtils';
 
 interface PermitDetailsProps {
   permit: Permit;
+  userRole?: UserRole;
   onUpdate: (id: string, updates: Partial<Permit>) => void;
   onBack: () => void;
 }
 
-export default function PermitDetails({ permit, onUpdate, onBack }: PermitDetailsProps) {
+export default function PermitDetails({ permit, userRole = 'HSE', onUpdate, onBack }: PermitDetailsProps) {
   const [showSignatureModal, setShowSignatureModal] = useState(false);
+  const [activeSignRole, setActiveSignRole] = useState<UserRole>('HSE');
   const [showCameraModal, setShowCameraModal] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
 
@@ -56,6 +58,7 @@ export default function PermitDetails({ permit, onUpdate, onBack }: PermitDetail
         alert('پیش از تایید و فعال‌سازی مجوز، قفل‌های ایمنی (LOTO) باید اعمال و تایید شوند.');
         return;
       }
+      setActiveSignRole('HSE');
       setShowSignatureModal(true);
       return;
     }
@@ -69,13 +72,39 @@ export default function PermitDetails({ permit, onUpdate, onBack }: PermitDetail
     }
   };
 
+  const triggerRoleSignature = (role: UserRole) => {
+    setActiveSignRole(role);
+    setShowSignatureModal(true);
+  };
+
   const handleSignatureSave = (signature: string) => {
     setShowSignatureModal(false);
-    onUpdate(permit.id, { 
-      status: 'ACTIVE', 
-      hseApprovedBy: permit.hseApprovedBy || 'مسئول HSE',
-      hseSignature: signature
-    });
+    const nowIso = new Date().toISOString();
+
+    if (activeSignRole === 'HSE') {
+      onUpdate(permit.id, { 
+        status: 'ACTIVE', 
+        hseApprovedBy: permit.hseApprovedBy || 'مهندس ایمنی (HSE)',
+        hseSignature: signature,
+        hseApprovedAt: nowIso
+      });
+    } else if (activeSignRole === 'PRODUCTION') {
+      onUpdate(permit.id, {
+        productionSignature: signature,
+        requestedBy: permit.requestedBy || 'سرپرست واحد تولید'
+      });
+    } else if (activeSignRole === 'MANAGER') {
+      onUpdate(permit.id, {
+        managerSignature: signature,
+        managerApprovedBy: 'مدیریت ارشد دانیال استیل',
+        managerApprovedAt: nowIso
+      });
+    } else if (activeSignRole === 'FOREMAN') {
+      onUpdate(permit.id, {
+        foremanSignature: signature,
+        issuedBy: permit.issuedBy || 'مسئول شیفت بهره‌برداری'
+      });
+    }
   };
 
   const handleCameraCapture = (dataUrl: string) => {
@@ -144,14 +173,18 @@ export default function PermitDetails({ permit, onUpdate, onBack }: PermitDetail
           </div>
           
           <div className="flex flex-wrap gap-2.5">
-            <button onClick={() => setShowCameraModal(true)} className="btn-outline flex items-center gap-2 px-4 py-2.5 text-xs cursor-pointer">
-              <Camera className="w-4 h-4" /> عکس‌برداری
+            <button onClick={() => setShowCameraModal(true)} className="btn-outline flex items-center gap-2 px-4 py-2.5 text-xs cursor-pointer rounded-md">
+              <Camera className="w-4 h-4 text-sky-400" /> عکس‌برداری
             </button>
-            <button onClick={handlePrint} className="btn-outline flex items-center gap-2 px-4 py-2.5 text-xs cursor-pointer">
-              <Printer className="w-4 h-4" /> چاپ رسمی
+            <button 
+              onClick={handlePrint} 
+              className="bg-[#ff4d00] hover:bg-[#ff661a] text-black font-black flex items-center gap-2 px-5 py-2.5 text-xs cursor-pointer rounded-md shadow-[0_0_15px_rgba(255,77,0,0.3)] hover:shadow-[0_0_20px_rgba(255,77,0,0.5)] transition-all transform hover:-translate-y-0.5"
+              title="چاپ مستقیم فرم پرمیت با قالب استاندارد A4"
+            >
+              <Printer className="w-4 h-4" /> <span>چاپ پرمیت (A4)</span>
             </button>
-            <button onClick={handleDownloadPDF} className="btn-outline flex items-center gap-2 px-4 py-2.5 text-xs cursor-pointer">
-              <Download className="w-4 h-4" /> دانلود PDF
+            <button onClick={handleDownloadPDF} className="btn-outline flex items-center gap-2 px-4 py-2.5 text-xs cursor-pointer rounded-md">
+              <Download className="w-4 h-4 text-emerald-400" /> دانلود PDF
             </button>
             
             {permit.status === 'DRAFT' && (
@@ -182,6 +215,115 @@ export default function PermitDetails({ permit, onUpdate, onBack }: PermitDetail
           </div>
         </div>
 
+        {/* Multi-Role Signature Quick Action Panel */}
+        <div className="mt-6 pt-5 border-t border-white/10 print:hidden">
+          <div className="text-xs font-bold text-white mb-3 flex items-center justify-between">
+            <span className="flex items-center gap-2 font-vazir text-sky-400">
+              <ShieldCheck className="w-4 h-4" /> 
+              درخواست و امضای الکترونیک مسئولین (نقش فعال جاری: <strong className="text-white bg-sky-500/20 px-2 py-0.5 rounded border border-sky-400/30">{userRole}</strong>)
+            </span>
+            <span className="text-[0.65rem] font-mono text-white/50">INTER-UNIT MULTI-SIGNATURE WORKFLOW</span>
+          </div>
+          
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {/* 1. Production */}
+            <div className={`p-3 border rounded flex flex-col justify-between ${
+              permit.productionSignature ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300' : 'bg-white/5 border-white/10 text-white/80'
+            }`}>
+              <div>
+                <div className="text-[0.7rem] font-bold">۱. واحد تولید / درخواست‌کننده</div>
+                <div className="text-[0.65rem] text-white/60 mt-0.5">{permit.requestedBy || 'سرپرست تولید'}</div>
+              </div>
+              <div className="mt-3">
+                {permit.productionSignature ? (
+                  <span className="text-[0.65rem] font-bold text-emerald-400 flex items-center gap-1">
+                    <Check className="w-3.5 h-3.5" /> امضا و ثبت شد
+                  </span>
+                ) : (
+                  <button
+                    onClick={() => triggerRoleSignature('PRODUCTION')}
+                    className="w-full py-1.5 bg-[#ff4d00] hover:bg-[#ff661a] text-black text-[0.65rem] font-bold rounded cursor-pointer transition-colors"
+                  >
+                    امضا (واحد تولید)
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* 2. HSE */}
+            <div className={`p-3 border rounded flex flex-col justify-between ${
+              permit.hseSignature ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300' : 'bg-white/5 border-white/10 text-white/80'
+            }`}>
+              <div>
+                <div className="text-[0.7rem] font-bold">۲. واحد ایمنی و HSE</div>
+                <div className="text-[0.65rem] text-white/60 mt-0.5">{permit.hseApprovedBy || 'کارشناس HSE'}</div>
+              </div>
+              <div className="mt-3">
+                {permit.hseSignature ? (
+                  <span className="text-[0.65rem] font-bold text-emerald-400 flex items-center gap-1">
+                    <Check className="w-3.5 h-3.5" /> تایید و امضا شد
+                  </span>
+                ) : (
+                  <button
+                    onClick={() => triggerRoleSignature('HSE')}
+                    className="w-full py-1.5 bg-[#00e5ff] hover:bg-[#00c8e0] text-black text-[0.65rem] font-bold rounded cursor-pointer transition-colors"
+                  >
+                    تایید و امضا (HSE)
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* 3. Shift Foreman */}
+            <div className={`p-3 border rounded flex flex-col justify-between ${
+              permit.foremanSignature ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300' : 'bg-white/5 border-white/10 text-white/80'
+            }`}>
+              <div>
+                <div className="text-[0.7rem] font-bold">۳. مسئول نوبت‌کاری / شیفت</div>
+                <div className="text-[0.65rem] text-white/60 mt-0.5">{permit.issuedBy || 'فورمن شیفت'}</div>
+              </div>
+              <div className="mt-3">
+                {permit.foremanSignature ? (
+                  <span className="text-[0.65rem] font-bold text-emerald-400 flex items-center gap-1">
+                    <Check className="w-3.5 h-3.5" /> صادر و امضا شد
+                  </span>
+                ) : (
+                  <button
+                    onClick={() => triggerRoleSignature('FOREMAN')}
+                    className="w-full py-1.5 bg-amber-400 hover:bg-amber-500 text-black text-[0.65rem] font-bold rounded cursor-pointer transition-colors"
+                  >
+                    امضا (مسئول شیفت)
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* 4. Manager */}
+            <div className={`p-3 border rounded flex flex-col justify-between ${
+              permit.managerSignature ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300' : 'bg-white/5 border-white/10 text-white/80'
+            }`}>
+              <div>
+                <div className="text-[0.7rem] font-bold">۴. مدیریت مجتمع / ارشد</div>
+                <div className="text-[0.65rem] text-white/60 mt-0.5">{permit.managerApprovedBy || 'مدیریت کارخانه'}</div>
+              </div>
+              <div className="mt-3">
+                {permit.managerSignature ? (
+                  <span className="text-[0.65rem] font-bold text-emerald-400 flex items-center gap-1">
+                    <Check className="w-3.5 h-3.5" /> تصویب مدیریت
+                  </span>
+                ) : (
+                  <button
+                    onClick={() => triggerRoleSignature('MANAGER')}
+                    className="w-full py-1.5 bg-purple-500 hover:bg-purple-600 text-white text-[0.65rem] font-bold rounded cursor-pointer transition-colors"
+                  >
+                    تصویب مدیریت
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* LOTO Actions Banner */}
         {permit.loto?.required && permit.status !== 'CLOSED' && permit.status !== 'CANCELLED' && (
           <div className="mt-6 p-5 bg-[#ff4d00]/10 border border-[#ff4d00] print:hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
@@ -208,8 +350,23 @@ export default function PermitDetails({ permit, onUpdate, onBack }: PermitDetail
         )}
       </div>
 
+      {/* Quick Print Banner (Screen view only) */}
+      <div className="flex items-center justify-between bg-[#141417] border border-white/10 p-3 mb-2 rounded-t-lg print:hidden">
+        <div className="flex items-center gap-2 text-xs font-mono text-white/70">
+          <Printer className="w-4 h-4 text-[#ff4d00]" />
+          <span>پیش‌نمایش فرم رسمی قابل چاپ (فرمت استاندارد A4)</span>
+        </div>
+        <button 
+          onClick={handlePrint}
+          className="btn-primary text-xs px-4 py-1.5 flex items-center gap-2 font-bold cursor-pointer"
+        >
+          <Printer className="w-3.5 h-3.5" />
+          <span>پرینت فرم</span>
+        </button>
+      </div>
+
       {/* Official Printable Form Document (Style inspired by Danial Steel PTW Form F-HS-04-00) */}
-      <div ref={printRef} className="bg-white p-6 md:p-10 print:p-0 text-black font-vazir text-xs leading-relaxed border-2 border-black relative">
+      <div ref={printRef} className="printable-area bg-white p-6 md:p-10 print:p-0 text-black font-vazir text-xs leading-relaxed border-2 border-black relative rounded-b-lg print:rounded-none">
         
         {/* Document Header Table */}
         <table className="w-full border-2 border-black text-center mb-3 border-collapse">

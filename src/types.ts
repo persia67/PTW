@@ -6,7 +6,20 @@ export type PermitStatus =
   | 'CANCELLED'
   | 'CLOSED';
 
+export type UserRole = 'PRODUCTION' | 'HSE' | 'MANAGER' | 'FOREMAN';
+
 export type LotoStatus = 'NOT_REQUIRED' | 'LOCKED' | 'UNLOCKED';
+
+export interface DatabaseConfig {
+  syncMode: 'SQL_SERVER' | 'SHARED_DRIVE' | 'LOCAL';
+  sqlServerHost: string;
+  databaseName: string;
+  sqlUsername: string;
+  sharedDrivePath: string;
+  autoSyncInterval: number; // in seconds
+  isConnected: boolean;
+  lastSyncTime: string;
+}
 
 export interface AuditLogEntry {
   id: string;
@@ -72,17 +85,24 @@ export interface Permit {
   loto: LotoDetails;
 
   // Declarations & Signatures
-  requestedBy: string; // e.g. Contractor / Supervisor
+  requestedBy: string; // e.g. Contractor / Supervisor (واحد تولید)
   supervisorPersonnelCode?: string;
   supervisorPhone?: string;
   supervisorDeclarationConfirmed?: boolean;
+  productionSignature?: string; // امضای دیجیتال واحد تولید
 
   issuedBy: string; // Operations / Shift Foreman
   issuedByRole?: string;
   issuedByPhone?: string;
+  foremanSignature?: string; // امضای مسئول شیفت
 
   hseApprovedBy: string; // HSE
-  hseSignature?: string;
+  hseSignature?: string; // امضای واحد ایمنی HSE
+  hseApprovedAt?: string;
+
+  managerApprovedBy?: string; // مدیر تاییدکننده
+  managerSignature?: string; // امضای مدیریت ارشد
+  managerApprovedAt?: string;
 
   // Work Crew List (جدول اعضای گروه اجرایی)
   workCrew?: WorkCrewMember[];
@@ -100,4 +120,5 @@ export interface Permit {
   auditLog: AuditLogEntry[];
   attachments?: string[];
 }
+
 

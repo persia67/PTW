@@ -9,7 +9,7 @@ export function toPersianDigits(str: string | number): string {
 }
 
 /**
- * Format date to Solar Hijri (Persian) string
+ * Format date to Solar Hijri (Persian / Shamsi) string
  */
 export function formatJalali(
   dateInput?: Date | string | number | null,
@@ -24,31 +24,35 @@ export function formatJalali(
   const date = typeof dateInput === 'string' || typeof dateInput === 'number' ? new Date(dateInput) : dateInput;
   if (isNaN(date.getTime())) return '-';
 
-  const includeTime = options?.includeTime ?? true;
+  const includeTime = options?.includeTime ?? false;
   const includeSeconds = options?.includeSeconds ?? false;
   const dateOnly = options?.dateOnly ?? false;
 
+  let result = '';
+
   if (options?.formatStyle === 'full' || options?.formatStyle === 'long') {
-    return new Intl.DateTimeFormat('fa-IR', {
+    result = new Intl.DateTimeFormat('fa-IR', {
       calendar: 'persian',
       weekday: 'long',
       year: 'numeric',
       month: 'long',
       day: 'numeric',
     }).format(date);
+    return toPersianDigits(result);
   }
 
-  if (dateOnly) {
-    return new Intl.DateTimeFormat('fa-IR', {
+  if (options?.formatStyle === 'short' || dateOnly) {
+    result = new Intl.DateTimeFormat('fa-IR', {
       calendar: 'persian',
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
     }).format(date);
+    return toPersianDigits(result);
   }
 
   if (includeTime) {
-    return new Intl.DateTimeFormat('fa-IR', {
+    result = new Intl.DateTimeFormat('fa-IR', {
       calendar: 'persian',
       year: 'numeric',
       month: '2-digit',
@@ -57,14 +61,16 @@ export function formatJalali(
       minute: '2-digit',
       ...(includeSeconds ? { second: '2-digit' } : {}),
     }).format(date);
+    return toPersianDigits(result);
   }
 
-  return new Intl.DateTimeFormat('fa-IR', {
+  result = new Intl.DateTimeFormat('fa-IR', {
     calendar: 'persian',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
   }).format(date);
+  return toPersianDigits(result);
 }
 
 /**
@@ -81,28 +87,30 @@ export function getJalaliYear(dateInput?: Date | string | number): string {
     });
     return formatter.format(date);
   } catch (e) {
-    // Fallback if locale extension is unsupported
     const parts = new Intl.DateTimeFormat('fa-IR', {
       calendar: 'persian',
       year: 'numeric',
     }).formatToParts(date);
     const yearPart = parts.find(p => p.type === 'year')?.value || '1405';
-    // Convert Persian digits to Latin
     const latnYear = yearPart.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d).toString());
     return latnYear;
   }
 }
 
 /**
- * Format time in Jalali (e.g. "۱۴:۳۰")
+ * Format time in Jalali (e.g. "۱۴:۳۰:۰۵" or "۱۴:۳۰")
  */
-export function formatJalaliTime(dateInput?: Date | string | number): string {
+export function formatJalaliTime(dateInput?: Date | string | number, includeSeconds = false): string {
   if (!dateInput) return '-';
   const date = new Date(dateInput);
   if (isNaN(date.getTime())) return '-';
 
-  return new Intl.DateTimeFormat('fa-IR', {
+  const result = new Intl.DateTimeFormat('fa-IR', {
     hour: '2-digit',
     minute: '2-digit',
+    ...(includeSeconds ? { second: '2-digit' } : {}),
   }).format(date);
+
+  return toPersianDigits(result);
 }
+

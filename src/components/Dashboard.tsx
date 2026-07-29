@@ -43,129 +43,174 @@ export default function Dashboard({ permits, onCreateNew, onViewPermit }: Dashbo
   const padNum = (num: number) => num < 10 ? `0${num}` : `${num}`;
 
   const chartData = [
-    { name: 'فعال', value: activeCount, color: '#00ffaa' },
-    { name: 'در انتظار', value: pendingCount, color: '#facc15' },
-    { name: 'خاتمه یافته', value: closedCount, color: '#666670' },
+    { name: 'در حال اجرا', value: activeCount, color: 'var(--success)' },
+    { name: 'در انتظار', value: pendingCount, color: 'var(--warning)' },
+    { name: 'خاتمه یافته', value: closedCount, color: 'var(--ink-muted)' },
   ].filter(d => d.value > 0);
 
   return (
     <div className="w-full flex flex-col gap-6">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <main className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         
-        {/* [01] Left Panel: ANALYTICS CARDS */}
-        <aside className="lg:col-span-3 border-l-0 lg:border-l border-white/10 pl-0 lg:pl-6 space-y-6">
+        {/* Sidebar: QUICK ACTIONS, CATEGORIES, DISTRIBUTION */}
+        <aside className="lg:col-span-3 flex flex-col gap-6 order-2 lg:order-1 bg-[var(--surface)] p-5 border border-[var(--border)] rounded-sm">
           <div>
-            <div className="flex items-center justify-between mb-4">
-              <span className="meta-label flex items-center gap-1.5 font-bold">
-                <Activity className="w-3.5 h-3.5 text-[#ff4d00]" /> [01] ANALYTICS & METRICS
-              </span>
+            <div className="section-label">01 // QUICK ACTIONS</div>
+            <div className="flex flex-col gap-2.5">
+              <button
+                onClick={onCreateNew}
+                className="btn-primary w-full p-3 rounded-sm text-center text-xs font-bold tracking-wider flex items-center justify-center gap-2 cursor-pointer shadow-md"
+              >
+                <PlusCircle className="w-4 h-4" />
+                <span>صدور پرمیت جدید (PTW)</span>
+              </button>
+
+              <button
+                onClick={() => setShowReportModal(true)}
+                className="btn-outline w-full p-2.5 rounded-sm text-center text-xs font-bold tracking-wider flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <FileSpreadsheet className="w-4 h-4 text-[var(--accent)]" />
+                <span>خروجی اکسل / CSV</span>
+              </button>
             </div>
+          </div>
 
-            <div className="flex flex-col gap-3">
-              {/* Card 1: Total */}
-              <div className="glow-card border border-white/10 rounded-lg p-4 bg-gradient-to-br from-[#141417] to-[#1a1a20] flex justify-between items-center">
-                <div>
-                  <span className="meta-label text-white/50 mb-1">کل پرمیت‌ها</span>
-                  <div className="font-mono text-3xl font-bold text-white tracking-tight">{padNum(permits.length)}</div>
-                </div>
-                <div className="w-10 h-10 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-white/60">
-                  <FileText className="w-5 h-5" />
-                </div>
+          <div>
+            <div className="section-label">02 // CATEGORIES</div>
+            <div className="flex flex-col gap-1 font-mono text-xs">
+              <div
+                onClick={() => setFilterStatus('ALL')}
+                className={`flex justify-between items-center p-2.5 rounded-sm cursor-pointer transition-colors ${
+                  filterStatus === 'ALL' ? 'bg-[var(--accent)]/10 text-[var(--accent)] font-bold border-r-2 border-[var(--accent)]' : 'hover:bg-[var(--ink-faint)] text-[var(--ink)]'
+                }`}
+              >
+                <span>همه پرمیت‌ها</span>
+                <span className="opacity-60">{permits.length}</span>
               </div>
+              <div
+                onClick={() => setFilterStatus('ACTIVE')}
+                className={`flex justify-between items-center p-2.5 rounded-sm cursor-pointer transition-colors ${
+                  filterStatus === 'ACTIVE' ? 'bg-[var(--success)]/10 text-[var(--success)] font-bold border-r-2 border-[var(--success)]' : 'hover:bg-[var(--ink-faint)] text-[var(--ink)]'
+                }`}
+              >
+                <span>در حال اجرا</span>
+                <span className="opacity-60">{activeCount}</span>
+              </div>
+              <div
+                onClick={() => setFilterStatus('PENDING')}
+                className={`flex justify-between items-center p-2.5 rounded-sm cursor-pointer transition-colors ${
+                  filterStatus === 'PENDING' ? 'bg-[var(--warning)]/10 text-[var(--warning)] font-bold border-r-2 border-[var(--warning)]' : 'hover:bg-[var(--ink-faint)] text-[var(--ink)]'
+                }`}
+              >
+                <span>در انتظار تایید</span>
+                <span className="opacity-60">{pendingCount}</span>
+              </div>
+              <div
+                onClick={() => setFilterStatus('CLOSED')}
+                className={`flex justify-between items-center p-2.5 rounded-sm cursor-pointer transition-colors ${
+                  filterStatus === 'CLOSED' ? 'bg-[var(--ink-muted)]/10 text-[var(--ink-muted)] font-bold border-r-2 border-[var(--ink-muted)]' : 'hover:bg-[var(--ink-faint)] text-[var(--ink)]'
+                }`}
+              >
+                <span>خاتمه یافته</span>
+                <span className="opacity-60">{closedCount}</span>
+              </div>
+            </div>
+          </div>
 
-              {/* Card 2: Active */}
-              <div className="glow-card border border-[#00ffaa]/30 rounded-lg p-4 bg-gradient-to-br from-[#141417] to-[#00ffaa]/5 flex justify-between items-center">
-                <div>
-                  <span className="meta-label text-[#00ffaa] mb-1">پرمیت‌های فعال</span>
-                  <div className="font-mono text-3xl font-bold text-[#00ffaa] tracking-tight">{padNum(activeCount)}</div>
-                </div>
-                <div className="w-10 h-10 rounded-lg bg-[#00ffaa]/10 border border-[#00ffaa]/30 flex items-center justify-center text-[#00ffaa]">
-                  <Activity className="w-5 h-5 animate-pulse" />
-                </div>
-              </div>
-
-              {/* Card 3: LOTO Active */}
-              <div className="glow-card border border-[#ff4d00]/30 rounded-lg p-4 bg-gradient-to-br from-[#141417] to-[#ff4d00]/5 flex justify-between items-center">
-                <div>
-                  <span className="meta-label text-[#ff4d00] mb-1">قفل LOTO فعال</span>
-                  <div className="font-mono text-3xl font-bold text-[#ff4d00] tracking-tight">{padNum(lotoActiveCount)}</div>
-                </div>
-                <div className="w-10 h-10 rounded-lg bg-[#ff4d00]/10 border border-[#ff4d00]/30 flex items-center justify-center text-[#ff4d00]">
-                  <Lock className="w-5 h-5" />
-                </div>
-              </div>
-
-              {/* Card 4: Pending */}
-              <div className="glow-card border border-amber-400/30 rounded-lg p-4 bg-gradient-to-br from-[#141417] to-amber-500/5 flex justify-between items-center">
-                <div>
-                  <span className="meta-label text-amber-400 mb-1">در انتظار بررسی</span>
-                  <div className="font-mono text-3xl font-bold text-amber-400 tracking-tight">{padNum(pendingCount)}</div>
-                </div>
-                <div className="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
-                  <Clock className="w-5 h-5" />
-                </div>
-              </div>
-
-              {/* Card 5: Terminated */}
-              <div className="glow-card border border-white/10 rounded-lg p-4 bg-[#141417] flex justify-between items-center">
-                <div>
-                  <span className="meta-label text-white/40 mb-1">بایگانی / خاتمه‌یافته</span>
-                  <div className="font-mono text-3xl font-bold text-white/40 tracking-tight">{padNum(closedCount)}</div>
-                </div>
-                <div className="w-10 h-10 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-white/30">
-                  <Archive className="w-5 h-5" />
-                </div>
-              </div>
+          <div>
+            <div className="section-label">03 // DISTRIBUTION</div>
+            <div className="h-44 border border-[var(--border)] rounded-sm bg-[var(--bg)] flex items-center justify-center p-2">
+              {chartData.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={chartData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={30}
+                      outerRadius={50}
+                      paddingAngle={4}
+                      dataKey="value"
+                      stroke="var(--bg)"
+                      strokeWidth={2}
+                    >
+                      {chartData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip 
+                      contentStyle={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', borderRadius: '4px', fontSize: '11px', color: 'var(--ink)' }}
+                      itemStyle={{ color: 'var(--ink)' }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: '10px', fontFamily: 'JetBrains Mono' }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              ) : (
+                <span className="font-mono text-[0.7rem] text-[var(--ink-muted)] uppercase">[ VECTOR_CHART_LAYER_01 ]</span>
+              )}
             </div>
           </div>
         </aside>
 
-        {/* Center Panel: Content Area with Grid Pattern */}
-        <div className="lg:col-span-6 grid-bg p-4 md:p-6 border border-white/10 rounded-xl bg-[#141417]/60 flex flex-col gap-6 shadow-2xl backdrop-blur-sm">
-          
-          {/* Search container */}
-          <div className="flex flex-col sm:flex-row gap-2 bg-[#0c0c0e] p-2 rounded-lg border border-white/10">
-            <div className="relative flex-1 bg-[#141417] rounded-md border border-white/5 focus-within:border-[#ff4d00]/60 transition-all">
-              <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40 w-4 h-4" />
-              <input
-                type="text"
-                placeholder="جستجو: شماره پرمیت، عنوان، مکان، متقاضی..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-4 pr-10 py-2.5 bg-transparent text-white font-medium text-sm placeholder-white/30 outline-none"
-              />
+        {/* Content Section: METRIC ROW, SEARCH BAR, TABLE */}
+        <section className="lg:col-span-9 flex flex-col gap-6 order-1 lg:order-2">
+          {/* Metric Row */}
+          <div className="metric-row">
+            <div className="metric-item">
+              <span className="metric-title">کل پرمیت‌ها</span>
+              <span className="metric-value">{padNum(permits.length)}</span>
             </div>
+            <div className="metric-item">
+              <span className="metric-title">پرمیت‌های فعال</span>
+              <span className="metric-value" style={{ color: 'var(--success)' }}>{padNum(activeCount)}</span>
+            </div>
+            <div className="metric-item">
+              <span className="metric-title">قفل LOTO فعال</span>
+              <span className="metric-value" style={{ color: 'var(--danger)' }}>{padNum(lotoActiveCount)}</span>
+            </div>
+            <div className="metric-item">
+              <span className="metric-title">در انتظار بررسی</span>
+              <span className="metric-value" style={{ color: 'var(--warning)' }}>{padNum(pendingCount)}</span>
+            </div>
+          </div>
 
+          {/* Search Bar */}
+          <div className="search-bar">
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value as any)}
-              className="bg-[#141417] rounded-md border border-white/10 text-white/90 font-mono text-xs uppercase px-4 py-2.5 outline-none cursor-pointer min-w-[170px] hover:border-white/20 transition-all"
             >
-              <option value="ALL">// وضعیت: همه</option>
+              <option value="ALL">// STATUS: ALL</option>
               {Object.entries(statusMap).map(([key, value]) => (
-                <option key={key} value={key}>{value.label}</option>
+                <option key={key} value={key}>// STATUS: {value.label.toUpperCase()}</option>
               ))}
             </select>
+            <input 
+              type="text" 
+              placeholder="جستجو در دیتابیس مجوزها..." 
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
           </div>
 
           {/* Table Container */}
-          <div className="bg-[#141417] border border-white/10 rounded-lg overflow-hidden shadow-lg">
+          <div className="table-container">
             <div className="overflow-x-auto">
-              <table className="w-full text-right border-collapse text-xs md:text-sm">
+              <table className="w-full text-right border-collapse">
                 <thead>
-                  <tr className="bg-[#0c0c0e] text-white/60 font-mono text-[0.7rem] uppercase border-b border-white/10">
-                    <th className="p-3.5 tracking-wider font-bold">شماره مجوز</th>
-                    <th className="p-3.5 tracking-wider font-bold">عنوان کار</th>
-                    <th className="p-3.5 tracking-wider font-bold">مکان</th>
-                    <th className="p-3.5 tracking-wider font-bold">LOTO</th>
-                    <th className="p-3.5 tracking-wider font-bold">وضعیت پرمیت</th>
-                    <th className="p-3.5 tracking-wider font-bold text-left dir-ltr">تاریخ ایجاد</th>
+                  <tr className="bg-[var(--bg)] text-[var(--ink-muted)] font-mono text-[0.65rem] border-b border-[var(--border)] uppercase">
+                    <th className="p-3.5 tracking-wider font-bold">ID_CODE</th>
+                    <th className="p-3.5 tracking-wider font-bold">OPERATIONAL_TITLE</th>
+                    <th className="p-3.5 tracking-wider font-bold">LOCATION_UNIT</th>
+                    <th className="p-3.5 tracking-wider font-bold">LOTO_TAG</th>
+                    <th className="p-3.5 tracking-wider font-bold">STATUS</th>
+                    <th className="p-3.5 tracking-wider font-bold text-right">تاریخ ثبت (شمسی)</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/5 font-sans">
+                <tbody className="divide-y divide-[var(--border)]">
                   {filteredPermits.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="p-16 text-center text-white/40 font-mono text-xs uppercase tracking-widest">
+                      <td colSpan={6} className="p-12 text-center text-[var(--ink-muted)] font-mono text-xs uppercase tracking-widest">
                         هیچ پرمیتی با شرایط جستجو یافت نشد
                       </td>
                     </tr>
@@ -176,45 +221,43 @@ export default function Dashboard({ permits, onCreateNew, onViewPermit }: Dashbo
                         <tr 
                           key={permit.id} 
                           onClick={() => onViewPermit(permit.id)}
-                          className="hover:bg-white/[0.05] cursor-pointer transition-colors group"
+                          className="hover:bg-[var(--ink-faint)] cursor-pointer transition-colors group"
                         >
-                          <td className="p-3.5">
-                            <span className="font-mono font-bold text-[#ff4d00] group-hover:underline flex items-center gap-1">
-                              <FileCheck className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100" />
-                              {permit.id}
-                            </span>
+                          <td className="p-3.5 font-mono font-bold text-[var(--accent)]">
+                            {permit.id}
                           </td>
-                          <td className="p-3.5">
-                            <span className="font-bold text-white group-hover:text-[#ff4d00] transition-colors">{permit.title}</span>
+                          <td className="p-3.5 font-bold text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">
+                            {permit.title}
                           </td>
-                          <td className="p-3.5 text-white/70 max-w-[180px] truncate">{permit.location}</td>
+                          <td className="p-3.5 text-[var(--ink-muted)] text-xs">
+                            {permit.location}
+                          </td>
                           <td className="p-3.5">
                             {permit.loto.required ? (
                               permit.loto.status === 'LOCKED' ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[#ff4d00]/50 bg-[#ff4d00]/10 text-[#ff4d00] font-mono text-[0.65rem] font-bold">
-                                  <Lock className="w-3 h-3" /> قفل شده
+                                <span className="pill text-[var(--danger)] border-[var(--danger)]">
+                                  <Lock className="w-3 h-3" /> LOCKED
                                 </span>
                               ) : permit.loto.status === 'UNLOCKED' ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[#00ffaa]/50 bg-[#00ffaa]/10 text-[#00ffaa] font-mono text-[0.65rem] font-bold">
-                                  باز شده
+                                <span className="pill text-[var(--success)] border-[var(--success)]">
+                                  UNLOCKED
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-amber-500/50 bg-amber-500/10 text-amber-400 font-mono text-[0.65rem] font-bold">
-                                  نیاز به قفل
+                                <span className="pill text-[var(--warning)] border-[var(--warning)]">
+                                  REQUIRED
                                 </span>
                               )
                             ) : (
-                              <span className="text-white/30 font-mono text-[0.65rem]">ندارد</span>
+                              <span className="pill text-[var(--ink-muted)] opacity-50">N/A</span>
                             )}
                           </td>
                           <td className="p-3.5">
-                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[0.65rem] font-mono font-bold ${statusInfo.color}`}>
-                              {statusInfo.icon}
+                            <span className={`pill ${statusInfo.color}`}>
                               {statusInfo.label}
                             </span>
                           </td>
-                          <td className="p-3.5 text-white/50 font-mono text-xs dir-ltr text-left font-medium">
-                            {formatJalali(permit.createdAt)}
+                          <td className="p-3.5 text-[var(--ink-muted)] font-vazir text-xs dir-rtl text-right font-medium">
+                            {formatJalali(permit.createdAt, { includeTime: true })}
                           </td>
                         </tr>
                       );
@@ -224,114 +267,8 @@ export default function Dashboard({ permits, onCreateNew, onViewPermit }: Dashbo
               </table>
             </div>
           </div>
-        </div>
-
-        {/* [02 / 03 / 04] Right Sidebar: OPERATIONS, CATEGORIES, VIZ */}
-        <aside className="lg:col-span-3 border-r-0 lg:border-r border-white/10 pr-0 lg:pr-6 space-y-6">
-          <div>
-            <span className="meta-label flex items-center gap-1.5 font-bold">
-              <PlusCircle className="w-3.5 h-3.5 text-[#ff4d00]" /> [02] OPERATIONS
-            </span>
-            <div className="flex flex-col gap-3 mt-3">
-              <button
-                onClick={onCreateNew}
-                className="btn-primary w-full p-4 rounded-lg text-center text-xs font-black tracking-wider flex items-center justify-center gap-2.5 cursor-pointer shadow-lg hover:shadow-[0_0_20px_rgba(255,77,0,0.4)] transition-all"
-              >
-                <PlusCircle className="w-4 h-4" />
-                <span>صدور پرمیت جدید (PTW)</span>
-              </button>
-
-              <button
-                onClick={() => setShowReportModal(true)}
-                className="btn-outline w-full p-3.5 rounded-lg text-center text-xs font-bold tracking-wider flex items-center justify-center gap-2 cursor-pointer hover:border-[#ff4d00]/50"
-              >
-                <FileSpreadsheet className="w-4 h-4 text-[#ff4d00]" />
-                <span>گزارش‌گیری و خروجی اکسل/CSV</span>
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <span className="meta-label flex items-center gap-1.5 font-bold">
-              <Layers className="w-3.5 h-3.5 text-[#ff4d00]" /> [03] CATEGORIES & FILTER
-            </span>
-            <div className="flex flex-col mt-3 font-mono text-xs divide-y divide-white/5 border border-white/10 rounded-lg bg-[#141417] overflow-hidden">
-              <button
-                onClick={() => setFilterStatus('ALL')}
-                className={`flex justify-between items-center p-3.5 text-right cursor-pointer transition-colors ${
-                  filterStatus === 'ALL' ? 'bg-[#ff4d00]/10 text-[#ff4d00] font-extrabold border-r-2 border-[#ff4d00]' : 'text-white/70 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <span>همه پرمیت‌ها</span>
-                <span className="bg-white/10 px-2 py-0.5 rounded text-[0.65rem]">{permits.length}</span>
-              </button>
-              <button
-                onClick={() => setFilterStatus('ACTIVE')}
-                className={`flex justify-between items-center p-3.5 text-right cursor-pointer transition-colors ${
-                  filterStatus === 'ACTIVE' ? 'bg-[#00ffaa]/10 text-[#00ffaa] font-extrabold border-r-2 border-[#00ffaa]' : 'text-white/70 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <span>در حال اجرا</span>
-                <span className="bg-[#00ffaa]/10 text-[#00ffaa] px-2 py-0.5 rounded text-[0.65rem]">{activeCount}</span>
-              </button>
-              <button
-                onClick={() => setFilterStatus('PENDING')}
-                className={`flex justify-between items-center p-3.5 text-right cursor-pointer transition-colors ${
-                  filterStatus === 'PENDING' ? 'bg-amber-500/10 text-amber-400 font-extrabold border-r-2 border-amber-400' : 'text-white/70 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <span>در انتظار بررسی</span>
-                <span className="bg-amber-500/10 text-amber-400 px-2 py-0.5 rounded text-[0.65rem]">{permits.filter(p => p.status === 'PENDING').length}</span>
-              </button>
-              <button
-                onClick={() => setFilterStatus('CLOSED')}
-                className={`flex justify-between items-center p-3.5 text-right cursor-pointer transition-colors ${
-                  filterStatus === 'CLOSED' ? 'bg-white/10 text-white font-extrabold border-r-2 border-white' : 'text-white/70 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <span>خاتمه یافته</span>
-                <span className="bg-white/10 text-white/60 px-2 py-0.5 rounded text-[0.65rem]">{permits.filter(p => p.status === 'CLOSED').length}</span>
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <span className="meta-label flex items-center gap-1.5 font-bold">
-              <Activity className="w-3.5 h-3.5 text-[#ff4d00]" /> [04] DATA DISTRIBUTION
-            </span>
-            <div className="h-44 border border-white/10 rounded-lg bg-[#141417] flex items-center justify-center p-2 mt-3">
-              {chartData.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={chartData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={32}
-                      outerRadius={52}
-                      paddingAngle={4}
-                      dataKey="value"
-                      stroke="#0c0c0e"
-                      strokeWidth={2}
-                    >
-                      {chartData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip 
-                      contentStyle={{ backgroundColor: '#141417', borderColor: 'rgba(255,255,255,0.15)', borderRadius: '6px', fontSize: '11px', color: '#e2e2e6' }}
-                      itemStyle={{ color: '#e2e2e6' }}
-                    />
-                    <Legend wrapperStyle={{ fontSize: '10px', fontFamily: 'JetBrains Mono' }} />
-                  </PieChart>
-                </ResponsiveContainer>
-              ) : (
-                <span className="font-mono text-xs text-white/30 uppercase">اطلاعاتی برای نمایش نمودار وجود ندارد</span>
-              )}
-            </div>
-          </div>
-        </aside>
-      </div>
+        </section>
+      </main>
 
       {showReportModal && (
         <ReportModal 

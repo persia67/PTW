@@ -1,8 +1,21 @@
 import { useState, useEffect } from 'react';
-import { Permit } from '../types';
+import { Permit, UserRole, DatabaseConfig } from '../types';
 import { getJalaliYear } from '../utils/dateUtils';
 
 const STORAGE_KEY = 'ptw_permits_data';
+const ROLE_KEY = 'ptw_user_role';
+const DB_CONFIG_KEY = 'ptw_db_config';
+
+const DEFAULT_DB_CONFIG: DatabaseConfig = {
+  syncMode: 'SQL_SERVER',
+  sqlServerHost: '192.168.1.100\\SQLEXPRESS',
+  databaseName: 'DanialSteel_PTW',
+  sqlUsername: 'hse_admin',
+  sharedDrivePath: '\\\\HSE-SERVER\\PTW_ShareData\\permits.json',
+  autoSyncInterval: 15,
+  isConnected: true,
+  lastSyncTime: new Date().toISOString()
+};
 
 const INITIAL_SAMPLE_PERMITS: Permit[] = [
   {
@@ -54,7 +67,7 @@ const INITIAL_SAMPLE_PERMITS: Permit[] = [
       removedBy: '',
       removedAt: ''
     },
-    requestedBy: 'علی محمدی',
+    requestedBy: 'علی محمدی (سرپرست واحد تولید)',
     supervisorPersonnelCode: 'PER-4402',
     supervisorPhone: '09121112233',
     supervisorDeclarationConfirmed: true,
@@ -72,18 +85,20 @@ const INITIAL_SAMPLE_PERMITS: Permit[] = [
     createdAt: new Date(Date.now() - 3600000 * 4).toISOString(),
     updatedAt: new Date(Date.now() - 3600000 * 2).toISOString(),
     auditLog: [
-      { id: 'a1', action: 'ایجاد درخواست اولیه', performedBy: 'علی محمدی', timestamp: new Date(Date.now() - 3600000 * 4).toISOString() },
+      { id: 'a1', action: 'ایجاد درخواست اولیه واحد تولید', performedBy: 'علی محمدی (واحد تولید)', timestamp: new Date(Date.now() - 3600000 * 4).toISOString() },
       { id: 'a2', action: 'اعمال قفل ایمنی LOTO', performedBy: 'حسن رضایی', timestamp: new Date(Date.now() - 3600000 * 3).toISOString() },
-      { id: 'a3', action: 'تغییر وضعیت به ACTIVE', performedBy: 'مهندس رضایی (مدیر HSE)', timestamp: new Date(Date.now() - 3600000 * 2).toISOString() }
+      { id: 'a3', action: 'تایید و امضای مسئول ایمنی HSE', performedBy: 'مهندس رضایی (مدیر HSE)', timestamp: new Date(Date.now() - 3600000 * 2).toISOString() }
     ]
   }
 ];
 
 export function usePermits() {
   const [permits, setPermits] = useState<Permit[]>([]);
+  const [userRole, setUserRole] = useState<UserRole>('HSE');
+  const [dbConfig, setDbConfig] = useState<DatabaseConfig>(DEFAULT_DB_CONFIG);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // Load from local storage on mount
+  // Load state from local storage
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
@@ -95,29 +110,55 @@ export function usePermits() {
           setPermits(INITIAL_SAMPLE_PERMITS);
         }
       } catch (e) {
-        console.error('Failed to parse permits from local storage', e);
         setPermits(INITIAL_SAMPLE_PERMITS);
       }
     } else {
       setPermits(INITIAL_SAMPLE_PERMITS);
     }
+
+    const savedRole = localStorage.getItem(ROLE_KEY);
+    if (savedRole) {
+      setUserRole(savedRole as UserRole);
+    }
+
+    const savedDb = localStorage.getItem(DB_CONFIG_KEY);
+    if (savedDb) {
+      try {
+        setDbConfig(JSON.parse(savedDb));
+      } catch (e) {
+        setDbConfig(DEFAULT_DB_CONFIG);
+      }
+    }
+
     setIsLoaded(true);
   }, []);
 
-  // Save to local storage whenever permits change
+  // Save to local storage
   useEffect(() => {
     if (isLoaded) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(permits));
     }
   }, [permits, isLoaded]);
 
+  useEffect(() => {
+    if (isLoaded) {
+      localStorage.setItem(ROLE_KEY, userRole);
+    }
+  }, [userRole, isLoaded]);
+
+  useEffect(() => {
+    if (isLoaded) {
+      localStorage.setItem(DB_CONFIG_KEY, JSON.stringify(dbConfig));
+    }
+  }, [dbConfig, isLoaded]);
+
   const addPermit = (permit: Permit) => {
     const newPermit = {
       ...permit,
       auditLog: [{
         id: crypto.randomUUID(),
-        action: 'ایجاد درخواست اولیه',
-        performedBy: permit.requestedBy || 'کاربر سیستم',
+        action: 'ثبت درخواست اولیه واحد تولید',
+        performedBy: permit.requestedBy || `کاربر (${userRole})`,
         timestamp: new Date().toISOString()
       }]
     };
@@ -140,7 +181,7 @@ export function usePermits() {
         const newLogEntry = {
           id: crypto.randomUUID(),
           action,
-          performedBy: updates.hseApprovedBy || p.hseApprovedBy || 'مسئول سیستم',
+          performedBy: updates.hseApprovedBy || updates.managerApprovedBy || updates.issuedBy || `کاربر (${userRole})`,
           timestamp: new Date().toISOString(),
           details: updates.cancellationReason
         };
@@ -159,6 +200,14 @@ export function usePermits() {
     setPermits((prev) => prev.filter((p) => p.id !== id));
   };
 
+  const forceNetworkSync = () => {
+    setDbConfig(prev => ({
+      ...prev,
+      isConnected: true,
+      lastSyncTime: new Date().toISOString()
+    }));
+  };
+
   const generateId = () => {
     const year = getJalaliYear();
     const count = permits.filter(p => p.id.includes(year)).length + 1;
@@ -167,6 +216,11 @@ export function usePermits() {
 
   return {
     permits,
+    userRole,
+    setUserRole,
+    dbConfig,
+    setDbConfig,
+    forceNetworkSync,
     addPermit,
     updatePermit,
     deletePermit,
@@ -174,3 +228,4 @@ export function usePermits() {
     isLoaded
   };
 }
+

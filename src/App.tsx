@@ -5,11 +5,15 @@
 
 import React, { useState } from 'react';
 import { usePermits } from './hooks/usePermits';
+import { useTheme } from './hooks/useTheme';
 import Dashboard from './components/Dashboard';
 import PermitForm from './components/PermitForm';
 import PermitDetails from './components/PermitDetails';
-import { formatJalali } from './utils/dateUtils';
-import { ShieldCheck, LayoutDashboard, Lock } from 'lucide-react';
+import ThemeSelector from './components/ThemeSelector';
+import DatabaseConfigModal from './components/DatabaseConfigModal';
+import { formatJalali, formatJalaliTime } from './utils/dateUtils';
+import { ShieldCheck, LayoutDashboard, Database, UserCheck, HardDrive, Server } from 'lucide-react';
+import { UserRole } from './types';
 
 type ViewState = 
   | { type: 'DASHBOARD' }
@@ -18,8 +22,28 @@ type ViewState =
   | { type: 'VIEW'; id: string };
 
 export default function App() {
-  const { permits, addPermit, updatePermit, generateId, isLoaded } = usePermits();
+  const { 
+    permits, 
+    userRole, 
+    setUserRole, 
+    dbConfig, 
+    setDbConfig, 
+    forceNetworkSync, 
+    addPermit, 
+    updatePermit, 
+    generateId, 
+    isLoaded 
+  } = usePermits();
+
+  const { theme, setTheme } = useTheme();
   const [view, setView] = useState<ViewState>({ type: 'DASHBOARD' });
+  const [showDbModal, setShowDbModal] = useState(false);
+  const [now, setNow] = useState(new Date());
+
+  React.useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   if (!isLoaded) {
     return (
@@ -51,58 +75,81 @@ export default function App() {
     : undefined;
 
   return (
-    <div dir="rtl" className="min-h-screen bg-[#0c0c0e] text-[#e2e2e6] flex flex-col font-sans selection:bg-[#ff4d00] selection:text-black">
+    <div dir="rtl" className="min-h-screen bg-[var(--bg)] text-[var(--ink)] flex flex-col font-sans selection:bg-[var(--accent)] selection:text-black transition-colors duration-200">
       {/* Header */}
-      <header className="px-6 py-4 md:px-10 border-b border-white/10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 print:hidden bg-gradient-to-r from-[#141417] via-[#1a1a1f] to-[#141417] sticky top-0 z-40 backdrop-blur-md bg-opacity-90 shadow-xl">
+      <header className="px-4 md:px-8 py-3 bg-[var(--surface)] border-b border-[var(--border)] flex flex-col md:flex-row justify-between items-start md:items-center gap-4 print:hidden sticky top-0 z-40">
         <div className="flex items-center gap-4">
-          <button 
-            onClick={() => setView({ type: 'DASHBOARD' })}
-            className="w-11 h-11 bg-[#ff4d00]/10 border border-[#ff4d00]/40 rounded-lg flex items-center justify-center text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black transition-all cursor-pointer shadow-[0_0_15px_rgba(255,77,0,0.2)]"
-            title="صفحه اصلی داشبورد"
-          >
-            <ShieldCheck className="w-6 h-6" />
-          </button>
-          <div>
-            <div className="flex items-center gap-2.5">
-              <span className="font-syne font-extrabold text-lg text-[#ff4d00] tracking-tight">PTW_SYS_v2.0</span>
-              <span className="text-[0.65rem] font-mono font-bold text-[#00ffaa] bg-[#00ffaa]/10 px-2 py-0.5 border border-[#00ffaa]/20 rounded">
-                گروه صنعتی دانیال استیل
-              </span>
+          <div className="flex items-center gap-3">
+            <div className="font-syne text-lg bg-[var(--accent)] text-[var(--btn-accent-text)] px-3 py-1 font-extrabold tracking-tight rounded-xs cursor-pointer" onClick={() => setView({ type: 'DASHBOARD' })}>
+              PTW
             </div>
-            <h1 className="text-lg md:text-xl font-black uppercase tracking-tight text-white font-vazir leading-tight mt-0.5 flex items-center gap-2">
-              سامانه هوشمند مدیریت پرمیت کاری و قفل‌های ایمنی (LOTO)
+            <div className="font-mono text-[0.65rem] flex items-center gap-1.5 text-[var(--ink-muted)] font-bold">
+              <span className="w-2 h-2 bg-[var(--success)] rounded-full animate-pulse shadow-[0_0_8px_var(--success)]"></span>
+              STATUS: {dbConfig.syncMode} ({dbConfig.isConnected ? 'CONNECTED' : 'STANDBY'})
+            </div>
+          </div>
+          <div className="hidden lg:block h-6 w-[1px] bg-[var(--border)]" />
+          <div className="header-main-title hidden sm:block">
+            <h1 className="text-sm md:text-base font-bold text-[var(--ink)] font-vazir">
+              سامانه هوشمند مدیریت پرمیت کاری و قفلهای ایمنی (LOTO)
             </h1>
+            <p className="font-mono text-[0.6rem] text-[var(--ink-muted)] uppercase tracking-wider">
+              Danial Steel Industrial Group • Technical Operation Terminal
+            </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto justify-between md:justify-end">
+          {/* User Role Switcher Header Badge */}
+          <div className="flex items-center gap-1 bg-[var(--bg)] border border-[var(--border)] px-2 py-1 rounded-sm">
+            <UserCheck className="w-3.5 h-3.5 text-[var(--accent)]" />
+            <span className="text-[0.65rem] font-bold text-[var(--ink-muted)] font-vazir">نقش:</span>
+            <select
+              value={userRole}
+              onChange={(e) => setUserRole(e.target.value as UserRole)}
+              className="bg-transparent text-xs font-bold text-[var(--ink)] font-vazir outline-none cursor-pointer"
+            >
+              <option value="PRODUCTION">واحد تولید / درخواست‌کننده</option>
+              <option value="HSE">واحد ایمنی (HSE)</option>
+              <option value="FOREMAN">مسئول شیفت (فورمن)</option>
+              <option value="MANAGER">مدیریت ارشد مجتمع</option>
+            </select>
+          </div>
+
+          {/* Database / Network Sync Settings Button */}
+          <button
+            onClick={() => setShowDbModal(true)}
+            className="btn-outline px-2.5 py-1 text-[0.7rem] font-bold flex items-center gap-1.5 cursor-pointer rounded-sm"
+            title="تنظیمات اتصال به پایگاه داده SQL Server و درایو مشترک واحد ایمنی"
+          >
+            <Database className="w-3.5 h-3.5 text-[var(--accent)]" />
+            <span className="hidden sm:inline">تنظیمات شبکه/SQL</span>
+          </button>
+
           {view.type !== 'DASHBOARD' && (
             <button
               onClick={() => setView({ type: 'DASHBOARD' })}
-              className="btn-outline px-4 py-2 text-xs flex items-center gap-2 cursor-pointer hover:border-[#ff4d00]/50"
+              className="btn-outline px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer rounded-sm"
             >
-              <LayoutDashboard className="w-4 h-4 text-[#ff4d00]" />
-              <span>بازگشت به داشبورد</span>
+              <LayoutDashboard className="w-3.5 h-3.5 text-[var(--accent)]" />
+              <span>داشبورد</span>
             </button>
           )}
 
-          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-md border border-white/10 bg-[#0c0c0e]/80 text-[#e2e2e6] font-mono text-[0.7rem] font-bold">
-            <span className="w-2 h-2 bg-[#00ffaa] rounded-full animate-pulse shadow-[0_0_8px_#00ffaa]"></span>
-            <span>SYSTEM ACTIVE</span>
-          </div>
+          <ThemeSelector currentTheme={theme} onSelectTheme={setTheme} />
 
-          <div className="text-left font-mono border-r border-white/10 pr-4">
-            <div className="text-lg md:text-xl font-bold text-white tracking-wider leading-none">
-              {new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}
+          <div className="time-widget text-left border-r border-[var(--border)] pr-4 dir-rtl">
+            <div className="time text-lg font-bold text-[var(--accent)] leading-none font-mono tracking-wide">
+              {formatJalaliTime(now, true)}
             </div>
-            <div className="text-[0.65rem] text-[#e2e2e6]/50 font-medium mt-1">
-              {formatJalali(new Date(), { formatStyle: 'full' })}
+            <div className="date text-[0.65rem] text-[var(--ink-muted)] mt-0.5 font-bold font-vazir">
+              {formatJalali(now, { formatStyle: 'full' })}
             </div>
           </div>
         </div>
       </header>
 
-      <main className="flex-grow p-4 md:p-8 max-w-[1700px] w-full mx-auto">
+      <main className="flex-grow p-4 md:p-6 w-full max-w-[1700px] mx-auto">
         {view.type === 'DASHBOARD' && (
           <Dashboard 
             permits={permits} 
@@ -121,12 +168,30 @@ export default function App() {
         {view.type === 'VIEW' && currentPermit && (
           <PermitDetails 
             permit={currentPermit} 
+            userRole={userRole}
             onUpdate={handleUpdate} 
             onBack={() => setView({ type: 'DASHBOARD' })}
           />
         )}
       </main>
+
+      {/* Database Config Modal */}
+      {showDbModal && (
+        <DatabaseConfigModal
+          config={dbConfig}
+          onSaveConfig={setDbConfig}
+          onClose={() => setShowDbModal(false)}
+          onForceSync={forceNetworkSync}
+        />
+      )}
+
+      {/* Terminal Footer */}
+      <footer className="px-6 py-2 bg-[var(--surface)] border-t border-[var(--border)] flex flex-wrap justify-between items-center font-mono text-[0.6rem] text-[var(--ink-muted)] print:hidden">
+        <div>PTW_TERMINAL_V2.0_SECURE_AUTH // DB_STABLE // MODE: {dbConfig.syncMode}</div>
+        <div>SERVER: {dbConfig.sqlServerHost || dbConfig.sharedDrivePath || 'LOCAL_STANDALONE'}</div>
+      </footer>
     </div>
   );
 }
+
 
