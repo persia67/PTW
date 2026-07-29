@@ -31,7 +31,26 @@ export default function PermitDetails({ permit, userRole = 'HSE', onUpdate, onBa
       const canvas = await html2canvas(printRef.current, {
         scale: 2,
         useCORS: true,
-        logging: false
+        logging: false,
+        onclone: (clonedDoc) => {
+          // Replace unsupported oklch() color functions in style tags to prevent html2canvas parsing errors
+          const styleElements = clonedDoc.querySelectorAll('style');
+          styleElements.forEach((style) => {
+            if (style.textContent && style.textContent.includes('oklch')) {
+              style.textContent = style.textContent.replace(/oklch\([^)]+\)/gi, '#1e293b');
+            }
+          });
+          const allElements = clonedDoc.querySelectorAll('*');
+          allElements.forEach((el) => {
+            const htmlEl = el as HTMLElement;
+            if (htmlEl.style) {
+              const cssText = htmlEl.style.cssText;
+              if (cssText && cssText.includes('oklch')) {
+                htmlEl.style.cssText = cssText.replace(/oklch\([^)]+\)/gi, '#1e293b');
+              }
+            }
+          });
+        }
       });
       
       const imgData = canvas.toDataURL('image/jpeg', 1.0);
@@ -48,7 +67,7 @@ export default function PermitDetails({ permit, userRole = 'HSE', onUpdate, onBa
       pdf.save(`permit-${permit.id}.pdf`);
     } catch (error) {
       console.error('Error generating PDF:', error);
-      alert('خطا در تولید فایل PDF');
+      alert('امکان تولید مستقیم فایل PDF مقدور نشد. لطفاً از دکمه "چاپ پرمیت (A4)" استفاده کرده و گزینه "ذخیره به عنوان PDF" را انتخاب فرمایید.');
     }
   };
 
@@ -73,6 +92,21 @@ export default function PermitDetails({ permit, userRole = 'HSE', onUpdate, onBa
   };
 
   const triggerRoleSignature = (role: UserRole) => {
+    if (userRole !== role) {
+      const roleNames: Record<UserRole, string> = {
+        PRODUCTION: 'واحد تولید / درخواست‌کننده',
+        HSE: 'واحد ایمنی و HSE',
+        FOREMAN: 'مسئول شیفت (فورمن)',
+        MANAGER: 'مدیریت ارشد مجتمع'
+      };
+      alert(
+        `⛔ خطای عدم دسترسی و احراز هویت:\n\n` +
+        `سیستم نوبت‌کاری شما با نقش و هویت [${roleNames[userRole]}] فعال است.\n` +
+        `ثبت امضای دیجیتال این مرحله، انحصارا نیازمند ورود با نام‌کاربری و لایسنس [${roleNames[role]}] می‌باشد.\n\n` +
+        `جهت ثبت امضا، لطفاً ابتدا از کادر بالای برنامه نسبت به ورود با حساب کاربری [${roleNames[role]}] اقدام فرمایید.`
+      );
+      return;
+    }
     setActiveSignRole(role);
     setShowSignatureModal(true);
   };
@@ -625,6 +659,11 @@ export default function PermitDetails({ permit, userRole = 'HSE', onUpdate, onBa
 
       {showSignatureModal && (
         <SignaturePad
+          title={`ثبت و تایید امضای رسمی - ${
+            activeSignRole === 'HSE' ? 'واحد ایمنی و HSE' :
+            activeSignRole === 'PRODUCTION' ? 'سرپرست واحد تولید' :
+            activeSignRole === 'FOREMAN' ? 'مسئول شیفت (فورمن)' : 'مدیریت ارشد دانیال استیل'
+          }`}
           onSave={handleSignatureSave}
           onCancel={() => setShowSignatureModal(false)}
         />

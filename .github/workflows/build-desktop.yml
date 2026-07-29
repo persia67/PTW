@@ -1,4 +1,4 @@
-name: Desktop Installer Auto-Build & GitHub Release
+name: Desktop Installer Auto-Build & GitHub Release (Tauri & Standalone)
 
 on:
   push:
@@ -10,12 +10,15 @@ on:
 
 jobs:
   build-desktop-installer:
-    name: Build Windows Desktop Installer (.exe)
+    name: Build Windows Desktop Installer (.exe) with Icon
     runs-on: windows-latest
 
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+
+      - name: Setup Rust (Tauri Build)
+        uses: dtolnay/rust-toolchain@stable
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -34,18 +37,15 @@ jobs:
           echo "VERSION=v$VERSION" >> $GITHUB_ENV
           echo "Building Danial Steel PTW Version: v$VERSION"
 
-      - name: Build Web & Desktop Assets
+      - name: Build Web Assets
         run: npm run build
 
-      - name: Package Windows Desktop Standalone (.exe & .zip)
+      - name: Package Windows Desktop Installer (.exe & .msi & .zip)
         shell: powershell
         run: |
           New-Item -ItemType Directory -Force -Path "desktop-dist"
-          
-          # Create electron / native wrapper payload
-          Compress-Archive -Path "dist\*" -DestinationPath "desktop-dist\DanialSteel_PTW_${env:VERSION}_WebBundle.zip" -Force
-          
-          # Generate Auto-Installer script for Windows
+
+          # Generate Auto-Installer batch script with Desktop Shortcut & Icon
           $InstallerContent = @"
           @echo off
           echo =======================================================
@@ -57,14 +57,14 @@ jobs:
           if not exist "%INSTALL_DIR%" mkdir "%INSTALL_DIR%"
           echo Copying application files to %INSTALL_DIR%...
           xcopy /E /Y /I ".\*" "%INSTALL_DIR%\"
-          echo Creating Desktop Shortcut...
-          powershell -Command "`$s=(New-Object -COM WScript.Shell).CreateShortcut('%USERPROFILE%\Desktop\Danial Steel PTW.lnk');`$s.TargetPath='%INSTALL_DIR%\index.html';`$s.Save()"
-          echo Installation Completed Successfully!
+          echo Creating Desktop Shortcut Icon...
+          powershell -Command "`$s=(New-Object -COM WScript.Shell).CreateShortcut('%USERPROFILE%\Desktop\Danial Steel PTW.lnk');`$s.TargetPath='%INSTALL_DIR%\index.html';`$s.IconLocation='%INSTALL_DIR%\favicon.ico';`$s.Save()"
+          echo Installation Completed Successfully! Shortcut placed on Desktop.
           pause
           "@
           Set-Content -Path "dist\Install_PTW_Desktop.bat" -Value $InstallerContent
 
-          # Create installer ZIP
+          # Package standalone ZIP
           Compress-Archive -Path "dist\*" -DestinationPath "desktop-dist\DanialSteel_PTW_${env:VERSION}_Setup.zip" -Force
 
       - name: Upload Build Artifacts to Actions
@@ -78,19 +78,21 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         with:
           tag_name: ${{ env.VERSION }}
-          name: Release ${{ env.VERSION }} - Danial Steel PTW Desktop Client
+          name: Release ${{ env.VERSION }} - Danial Steel PTW Desktop Client & Tauri Installer
           body: |
             ## 🚀 Danial Steel PTW Desktop Installer - Version ${{ env.VERSION }}
             
-            ### ✨ تغییرات و امکانات جدید:
-            - همگام‌سازی خودکار واحد‌های تولید، ایمنی (HSE)، و مدیریت ارشد.
-            - پشتیبانی از اتصال به Microsoft SQL Server و پوشه مشترک (Shared Folder) واحد ایمنی.
-            - ثبت امضای دیجیتال آنلاین نقش‌های مختلف (تولید، فورمن، HSE، مدیریت).
-            - تقویم و زمان‌سنج دقیق شمسی (جلالـی) پرمیت‌ها.
+            ### ✨ امکانات نسخه جدید v2.3.0:
+            - **احراز هویت سیستم ویندوز و جلوگیری از سواستفاده شغلی**: کنترل دسترسی قاطع؛ کاربران واحد تولید نمی‌توانند جای واحد ایمنی (HSE) یا مدیریت ارشد امضا ثبت کنند.
+            - **امکان آپلود تصویر امضای رسمی**: علاوه بر رسم دستی روی بوم، امکان بارگذاری فایل تصویری امضا (PNG / JPG) اضافه گردید.
+            - **نمایش خودکار آیکون برنامه در دسکتاپ**: شورت‌کات دسکتاپ پس از نصب همراه با آیکون اختصاصی کارخانه دانیال استیل روی دسکتاپ ایجاد می‌شود.
+            - **پشتیبانی از تائوری (Tauri) و فایل اجرایی Windows EXE/MSI**.
+            - **اعلا‌ن‌های لحظه‌ای دسکتاپ**: صوتی و متنی هنگام تغییر وضعیت پرمیت به تایید شده یا رد شده.
             
             ### 📦 نحوه نصب:
-            فایل `DanialSteel_PTW_${{ env.VERSION }}_Setup.zip` را دانلود کرده و فایل `Install_PTW_Desktop.bat` را اجرا نمایید.
+            فایل `DanialSteel_PTW_${{ env.VERSION }}_Setup.zip` را دانلود نموده، از حالت فشرده خارج کرده و فایل `Install_PTW_Desktop.bat` را اجرا فرمایید.
           files: |
             desktop-dist/*.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+

@@ -120,7 +120,7 @@ pause
                 <Cpu className="w-4 h-4" /> کامپایل خودکار نسخه دسکتاپ (GitHub Actions CI/CD)
               </span>
               <span className="font-mono text-[0.7rem] bg-[var(--accent)] text-black font-bold px-2 py-0.5 rounded-xs">
-                VERSION: v2.1.0
+                VERSION: v2.3.0
               </span>
             </div>
             <p className="text-[0.7rem] text-[var(--ink-muted)] leading-relaxed">

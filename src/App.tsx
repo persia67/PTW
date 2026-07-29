@@ -6,13 +6,18 @@
 import React, { useState } from 'react';
 import { usePermits } from './hooks/usePermits';
 import { useTheme } from './hooks/useTheme';
+import { useNotifications } from './hooks/useNotifications';
+import { useAuth } from './hooks/useAuth';
 import Dashboard from './components/Dashboard';
 import PermitForm from './components/PermitForm';
 import PermitDetails from './components/PermitDetails';
 import ThemeSelector from './components/ThemeSelector';
 import DatabaseConfigModal from './components/DatabaseConfigModal';
+import NotificationToast from './components/NotificationToast';
+import NotificationCenterModal from './components/NotificationCenterModal';
+import LoginModal from './components/LoginModal';
 import { formatJalali, formatJalaliTime } from './utils/dateUtils';
-import { ShieldCheck, LayoutDashboard, Database, UserCheck, HardDrive, Server } from 'lucide-react';
+import { ShieldCheck, LayoutDashboard, Database, UserCheck, HardDrive, Server, Bell, Lock, User } from 'lucide-react';
 import { UserRole } from './types';
 
 type ViewState = 
@@ -22,9 +27,10 @@ type ViewState =
   | { type: 'VIEW'; id: string };
 
 export default function App() {
+  const { session, currentUser, userRole, loginAs, logout } = useAuth();
+
   const { 
     permits, 
-    userRole, 
     setUserRole, 
     dbConfig, 
     setDbConfig, 
@@ -35,9 +41,29 @@ export default function App() {
     isLoaded 
   } = usePermits();
 
+  React.useEffect(() => {
+    if (userRole) {
+      setUserRole(userRole);
+    }
+  }, [userRole, setUserRole]);
+
+  const {
+    notifications,
+    activeToast,
+    unreadCount,
+    hasBrowserPermission,
+    requestBrowserPermission,
+    notify,
+    markAllAsRead,
+    clearNotifications,
+    dismissToast
+  } = useNotifications();
+
   const { theme, setTheme } = useTheme();
   const [view, setView] = useState<ViewState>({ type: 'DASHBOARD' });
   const [showDbModal, setShowDbModal] = useState(false);
+  const [showNotifModal, setShowNotifModal] = useState(false);
+  const [showLoginModal, setShowLoginModal] = useState(false);
   const [now, setNow] = useState(new Date());
 
   React.useEffect(() => {
@@ -63,10 +89,27 @@ export default function App() {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
+    notify(newId, data.title || 'پرمیت جدید', 'INFO', 'درخواست پیش‌نویس جدید پرمیت کاری در سامانه ایجاد شد.');
     setView({ type: 'VIEW', id: newId });
   };
 
   const handleUpdate = (id: string, data: any) => {
+    const existingPermit = permits.find(p => p.id === id);
+    if (existingPermit) {
+      if (data.status && data.status !== existingPermit.status) {
+        if (data.status === 'ACTIVE') {
+          notify(id, existingPermit.title, 'APPROVED', 'پرمیت با موفقیت توسط واحد ایمنی (HSE) / مدیریت تایید و فعال گردید.');
+        } else if (data.status === 'CANCELLED') {
+          notify(id, existingPermit.title, 'REJECTED', `پرمیت ابطال / رد شد.${data.cancellationReason ? ' دلیل: ' + data.cancellationReason : ''}`);
+        } else if (data.status === 'CLOSED') {
+          notify(id, existingPermit.title, 'CLOSED', 'عملیات پایان یافت و پرمیت مسدود / بسته شد.');
+        } else if (data.status === 'PENDING') {
+          notify(id, existingPermit.title, 'PENDING', 'درخواست پرمیت جهت بررسی و صادر شدن به واحد ایمنی ارسال شد.');
+        }
+      } else if (data.hseSignature && !existingPermit.hseSignature) {
+        notify(id, existingPermit.title, 'APPROVED', 'امضای الکترونیکی مسئول ایمنی (HSE) با موفقیت ثبت شد.');
+      }
+    }
     updatePermit(id, data);
   };
 
@@ -76,6 +119,13 @@ export default function App() {
 
   return (
     <div dir="rtl" className="min-h-screen bg-[var(--bg)] text-[var(--ink)] flex flex-col font-sans selection:bg-[var(--accent)] selection:text-black transition-colors duration-200">
+      {/* Toast Notification */}
+      <NotificationToast
+        toast={activeToast}
+        onDismiss={dismissToast}
+        onViewPermit={(permitId) => setView({ type: 'VIEW', id: permitId })}
+      />
+
       {/* Header */}
       <header className="px-4 md:px-8 py-3 bg-[var(--surface)] border-b border-[var(--border)] flex flex-col md:flex-row justify-between items-start md:items-center gap-4 print:hidden sticky top-0 z-40">
         <div className="flex items-center gap-4">
@@ -100,21 +150,39 @@ export default function App() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 w-full md:w-auto justify-between md:justify-end">
-          {/* User Role Switcher Header Badge */}
-          <div className="flex items-center gap-1 bg-[var(--bg)] border border-[var(--border)] px-2 py-1 rounded-sm">
+          {/* Notification Bell Button */}
+          <button
+            onClick={() => setShowNotifModal(true)}
+            className="relative p-1.5 border border-[var(--border)] bg-[var(--bg)] hover:bg-[var(--surface-light)] rounded-sm cursor-pointer flex items-center justify-center text-[var(--ink)] transition-colors"
+            title="اعلان‌ها و هشدارهای تغییر وضعیت پرمیت"
+          >
+            <Bell className="w-4 h-4 text-[var(--accent)]" />
+            {unreadCount > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 bg-[var(--danger)] text-white text-[0.55rem] font-bold w-4 h-4 rounded-full flex items-center justify-center animate-bounce shadow-xs">
+                {unreadCount}
+              </span>
+            )}
+          </button>
+
+          {/* User Account & Security Auth Header Badge */}
+          <button
+            onClick={() => setShowLoginModal(true)}
+            className="flex items-center gap-1.5 bg-[var(--bg)] border border-[var(--border)] hover:border-[var(--accent)] px-2.5 py-1 rounded-sm cursor-pointer transition-colors"
+            title="تغییر حساب کاربری و احراز هویت دسکتاپ ویندوز"
+          >
             <UserCheck className="w-3.5 h-3.5 text-[var(--accent)]" />
-            <span className="text-[0.65rem] font-bold text-[var(--ink-muted)] font-vazir">نقش:</span>
-            <select
-              value={userRole}
-              onChange={(e) => setUserRole(e.target.value as UserRole)}
-              className="bg-transparent text-xs font-bold text-[var(--ink)] font-vazir outline-none cursor-pointer"
-            >
-              <option value="PRODUCTION">واحد تولید / درخواست‌کننده</option>
-              <option value="HSE">واحد ایمنی (HSE)</option>
-              <option value="FOREMAN">مسئول شیفت (فورمن)</option>
-              <option value="MANAGER">مدیریت ارشد مجتمع</option>
-            </select>
-          </div>
+            <div className="text-right">
+              <div className="text-[0.65rem] font-bold text-[var(--ink)] font-vazir flex items-center gap-1">
+                <span>{currentUser?.fullName || 'کاربر سیستم'}</span>
+                <span className="text-[0.55rem] font-mono bg-[var(--accent)]/20 text-[var(--accent)] px-1 rounded">
+                  {userRole}
+                </span>
+              </div>
+              <div className="text-[0.55rem] font-mono text-[var(--ink-muted)]">
+                {session?.windowsDomainUser || 'DANIAL-STEEL\\GUEST'}
+              </div>
+            </div>
+          </button>
 
           {/* Database / Network Sync Settings Button */}
           <button
@@ -182,6 +250,31 @@ export default function App() {
           onSaveConfig={setDbConfig}
           onClose={() => setShowDbModal(false)}
           onForceSync={forceNetworkSync}
+        />
+      )}
+
+      {/* Notification Center Modal */}
+      {showNotifModal && (
+        <NotificationCenterModal
+          notifications={notifications}
+          hasBrowserPermission={hasBrowserPermission}
+          onRequestPermission={requestBrowserPermission}
+          onMarkAllAsRead={markAllAsRead}
+          onClearNotifications={clearNotifications}
+          onClose={() => setShowNotifModal(false)}
+          onSelectPermit={(permitId) => {
+            setShowNotifModal(false);
+            setView({ type: 'VIEW', id: permitId });
+          }}
+        />
+      )}
+
+      {/* Windows Domain & Role Auth Modal */}
+      {showLoginModal && (
+        <LoginModal
+          currentUser={currentUser}
+          onLogin={loginAs}
+          onClose={() => setShowLoginModal(false)}
         />
       )}
 

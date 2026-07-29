@@ -8,6 +8,23 @@ export type PermitStatus =
 
 export type UserRole = 'PRODUCTION' | 'HSE' | 'MANAGER' | 'FOREMAN';
 
+export interface UserAccount {
+  id: string;
+  username: string;
+  fullName: string;
+  role: UserRole;
+  personnelCode: string;
+  department: string;
+  workstationName: string;
+  savedSignatureUrl?: string;
+}
+
+export interface AuthSession {
+  user: UserAccount;
+  loginTime: string;
+  windowsDomainUser: string;
+}
+
 export type LotoStatus = 'NOT_REQUIRED' | 'LOCKED' | 'UNLOCKED';
 
 export interface DatabaseConfig {
@@ -27,6 +44,16 @@ export interface AuditLogEntry {
   performedBy: string;
   timestamp: string;
   details?: string;
+}
+
+export interface NotificationItem {
+  id: string;
+  permitId: string;
+  permitTitle: string;
+  type: 'APPROVED' | 'REJECTED' | 'PENDING' | 'CLOSED' | 'INFO';
+  message: string;
+  timestamp: string;
+  isRead: boolean;
 }
 
 export interface WorkCrewMember {
