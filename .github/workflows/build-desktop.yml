@@ -53,8 +53,6 @@ jobs:
               Copy-Item "public\favicon.ico" "dist\favicon.ico"
             } elseif (Test-Path "favicon.ico") {
               Copy-Item "favicon.ico" "dist\favicon.ico"
-            } else {
-              New-Item -ItemType File -Path "dist\favicon.ico" -Force
             }
           }
 

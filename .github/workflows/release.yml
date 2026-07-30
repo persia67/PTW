@@ -53,8 +53,10 @@ jobs:
         run: |
           node -e "
             const fs = require('fs');
-            if (!fs.existsSync('dist/favicon.ico')) {
-              fs.writeFileSync('dist/favicon.ico', '');
+            if (fs.existsSync('public/favicon.ico') && fs.statSync('public/favicon.ico').size > 0) {
+              fs.copyFileSync('public/favicon.ico', 'dist/favicon.ico');
+            } else if (fs.existsSync('favicon.ico') && fs.statSync('favicon.ico').size > 0) {
+              fs.copyFileSync('favicon.ico', 'dist/favicon.ico');
             }
           "
       - name: Install Capacitor
@@ -113,8 +115,10 @@ jobs:
         run: |
           node -e "
             const fs = require('fs');
-            if (!fs.existsSync('dist/favicon.ico')) {
-              fs.writeFileSync('dist/favicon.ico', '');
+            if (fs.existsSync('public/favicon.ico') && fs.statSync('public/favicon.ico').size > 0) {
+              fs.copyFileSync('public/favicon.ico', 'dist/favicon.ico');
+            } else if (fs.existsSync('favicon.ico') && fs.statSync('favicon.ico').size > 0) {
+              fs.copyFileSync('favicon.ico', 'dist/favicon.ico');
             }
           "
       - name: Setup Electron
@@ -123,10 +127,44 @@ jobs:
           npm install --save-dev electron electron-builder
           
           # Create electron entry point with Mandate 1 icon configuration
-          echo "const { app, BrowserWindow } = require('electron'); const path = require('path'); function createWindow () { const win = new BrowserWindow({ width: 1200, height: 800, autoHideMenuBar: true, icon: path.join(__dirname, 'dist', 'favicon.ico') }); win.loadFile(path.join(__dirname, 'dist', 'index.html')); } app.whenReady().then(createWindow); app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });" > main.cjs
+          node -e "
+            const fs = require('fs');
+            const code = \`const { app, BrowserWindow } = require('electron');
+          const path = require('path');
+          const fs = require('fs');
+          function createWindow () {
+            const iconPath = path.join(__dirname, 'dist', 'favicon.ico');
+            const hasIcon = fs.existsSync(iconPath) && fs.statSync(iconPath).size > 0;
+            const win = new BrowserWindow({
+              width: 1200,
+              height: 800,
+              autoHideMenuBar: true,
+              ...(hasIcon ? { icon: iconPath } : {})
+            });
+            win.loadFile(path.join(__dirname, 'dist', 'index.html'));
+          }
+          app.whenReady().then(createWindow);
+          app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });\`;
+            fs.writeFileSync('main.cjs', code);
+          "
           
           # Update package.json for electron-builder with Mandate 1 icon configuration
-          node -e "const fs = require('fs'); const pkg = JSON.parse(fs.readFileSync('package.json')); pkg.main = 'main.cjs'; pkg.build = { appId: 'com.hse.permit', productName: 'HSE Permit', win: { target: 'nsis', icon: 'dist/favicon.ico' }, directories: { output: 'release' } }; fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));"
+          node -e "
+            const fs = require('fs');
+            const pkg = JSON.parse(fs.readFileSync('package.json'));
+            pkg.main = 'main.cjs';
+            const hasIcon = fs.existsSync('dist/favicon.ico') && fs.statSync('dist/favicon.ico').size > 0;
+            pkg.build = {
+              appId: 'com.hse.permit',
+              productName: 'HSE Permit',
+              win: {
+                target: 'nsis',
+                ...(hasIcon ? { icon: 'dist/favicon.ico' } : {})
+              },
+              directories: { output: 'release' }
+            };
+            fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));
+          "
       - name: Build Windows Installer
         run: npx electron-builder --win --publish never
       - name: Upload Windows Installer Artifact
