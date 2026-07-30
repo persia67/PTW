@@ -74,7 +74,7 @@ export default function App() {
   if (!isLoaded) {
     return (
       <div className="flex h-screen flex-col items-center justify-center gap-3 bg-[#0c0c0e] text-[#e2e2e6] font-mono text-sm">
-        <div className="w-8 h-8 border-2 border-[#ff4d00] border-t-transparent rounded-full animate-spin"></div>
+        <div className="w-8 h-8 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin"></div>
         <span>در حال بارگذاری سامانه PTW & LOTO...</span>
       </div>
     );
