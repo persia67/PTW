@@ -11,8 +11,17 @@ interface LoginModalProps {
 
 export default function LoginModal({ currentUser, onLogin, onClose }: LoginModalProps) {
   const [selectedUsername, setSelectedUsername] = useState(currentUser?.username || 'hse.officer');
-  const [password, setPassword] = useState('123456');
+  const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+
+  const selectedUserObj = PRESET_USERS.find(u => u.username === selectedUsername);
+
+  // Auto-fill password for ease of test when selecting a user if empty
+  const handleSelectUser = (user: UserAccount) => {
+    setSelectedUsername(user.username);
+    setPassword(user.passwordHash);
+    setErrorMsg('');
+  };
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,11 +33,9 @@ export default function LoginModal({ currentUser, onLogin, onClose }: LoginModal
     if (success) {
       onClose();
     } else {
-      setErrorMsg('نام کاربری یا کلمه عبور اشتباه است.');
+      setErrorMsg('کلمه عبور وارد شده اشتباه است. لطفاً رمز عبور صحیح اکانت را وارد نمایید.');
     }
   };
-
-  const selectedUserObj = PRESET_USERS.find(u => u.username === selectedUsername);
 
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 z-50 dir-rtl">
@@ -79,7 +86,7 @@ export default function LoginModal({ currentUser, onLogin, onClose }: LoginModal
               {PRESET_USERS.map((user) => (
                 <div
                   key={user.id}
-                  onClick={() => setSelectedUsername(user.username)}
+                  onClick={() => handleSelectUser(user)}
                   className={`p-3 border rounded-xs cursor-pointer flex items-center justify-between transition-colors ${
                     selectedUsername === user.username
                       ? 'bg-[var(--accent)]/15 border-[var(--accent)] text-[var(--ink)]'
@@ -93,7 +100,7 @@ export default function LoginModal({ currentUser, onLogin, onClose }: LoginModal
                         {user.fullName} ({user.department})
                       </div>
                       <div className="text-[0.65rem] font-mono">
-                        نام کاربری: {user.username} | کد پرسنلی: {user.personnelCode}
+                        نام کاربری: <span className="text-[var(--accent)]">{user.username}</span> | کد: {user.personnelCode}
                       </div>
                     </div>
                   </div>
@@ -114,11 +121,11 @@ export default function LoginModal({ currentUser, onLogin, onClose }: LoginModal
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="رمز عبور اکانت (پیش‌فرض: 123456)"
+              placeholder={`رمز عبور کاربر ${selectedUserObj?.fullName || ''}`}
               className="w-full px-3 py-2 bg-[var(--bg)] border border-[var(--border)] text-xs text-[var(--ink)] rounded-xs outline-none focus:border-[var(--accent)] font-mono"
             />
             <p className="text-[0.65rem] text-[var(--ink-muted)] font-vazir">
-              رمز عبور آزمایشی برای کلیه حساب‌ها: <code>123456</code>
+              💡 رمز عبور اختصاصی: <code className="text-[var(--accent)] font-bold">{selectedUserObj?.passwordHash}</code> (یا رمز عبور عمومی آزمایشی: <code>123456</code>)
             </p>
           </div>
 

@@ -6,7 +6,7 @@ export type PermitStatus =
   | 'CANCELLED'
   | 'CLOSED';
 
-export type UserRole = 'PRODUCTION' | 'HSE' | 'MANAGER' | 'FOREMAN';
+export type UserRole = 'APPLICANT' | 'PRODUCTION' | 'MAINTENANCE' | 'ELECTRICAL' | 'FOREMAN' | 'HSE' | 'MANAGER';
 
 export interface UserAccount {
   id: string;
@@ -16,6 +16,7 @@ export interface UserAccount {
   personnelCode: string;
   department: string;
   workstationName: string;
+  passwordHash: string; // Password required for authentication and signature signing
   savedSignatureUrl?: string;
 }
 
@@ -111,23 +112,28 @@ export interface Permit {
   // LOTO details
   loto: LotoDetails;
 
-  // Declarations & Signatures
-  requestedBy: string; // e.g. Contractor / Supervisor (واحد تولید)
+  // Declarations & 3 Formal Stage Signatures
+  applicantDepartment?: string; // واحد متقاضی پرمیت (تولید، نت، برق، مکانیک، تاسیسات،...)
+  requestedBy: string; // نام سرپرست / درخواست‌کننده واحد متقاضی
   supervisorPersonnelCode?: string;
   supervisorPhone?: string;
   supervisorDeclarationConfirmed?: boolean;
-  productionSignature?: string; // امضای دیجیتال واحد تولید
+  applicantSignature?: string; // امضای مرحله ۱: سرپرست واحد متقاضی
+  applicantSignedAt?: string;
+  applicantSignedBy?: string;
+  productionSignature?: string; // (سازگاری با نسخه قبل)
 
   issuedBy: string; // Operations / Shift Foreman
   issuedByRole?: string;
   issuedByPhone?: string;
-  foremanSignature?: string; // امضای مسئول شیفت
+  foremanSignature?: string; // امضای مرحله ۲: مسئول شیفت (صادرکننده)
+  foremanSignedAt?: string;
 
-  hseApprovedBy: string; // HSE
-  hseSignature?: string; // امضای واحد ایمنی HSE
+  hseApprovedBy: string; // HSE Safety Officer
+  hseSignature?: string; // امضای مرحله ۳: واحد ایمنی HSE
   hseApprovedAt?: string;
 
-  managerApprovedBy?: string; // مدیر تاییدکننده
+  managerApprovedBy?: string; // مدیر تاییدکننده ارشد (مرحله اختیاری / تکمیلی)
   managerSignature?: string; // امضای مدیریت ارشد
   managerApprovedAt?: string;
 

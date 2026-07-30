@@ -1,11 +1,12 @@
 import React, { useState, useRef } from 'react';
-import { Permit, PermitStatus, UserRole } from '../types';
-import { ArrowRight, Printer, Download, Lock, Unlock, CheckCircle, Clock, XCircle, Archive, Camera, AlertTriangle, PhoneCall, ShieldCheck, Check } from 'lucide-react';
+import { Permit, PermitStatus, UserRole, UserAccount } from '../types';
+import { ArrowRight, Printer, Download, Lock, Unlock, CheckCircle, Clock, XCircle, Archive, Camera, AlertTriangle, PhoneCall, ShieldCheck, Check, Key, User } from 'lucide-react';
 import SignaturePad from './SignaturePad';
 import CameraCapture from './CameraCapture';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { formatJalali } from '../utils/dateUtils';
+import { PRESET_USERS, verifyUserCredentials } from '../hooks/useAuth';
 
 interface PermitDetailsProps {
   permit: Permit;
@@ -18,6 +19,15 @@ export default function PermitDetails({ permit, userRole = 'HSE', onUpdate, onBa
   const [showSignatureModal, setShowSignatureModal] = useState(false);
   const [activeSignRole, setActiveSignRole] = useState<UserRole>('HSE');
   const [showCameraModal, setShowCameraModal] = useState(false);
+  
+  // Signature Authentication Verification State
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [authRole, setAuthRole] = useState<UserRole>('HSE');
+  const [authUsername, setAuthUsername] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [authenticatedSigner, setAuthenticatedSigner] = useState<UserAccount | null>(null);
+
   const printRef = useRef<HTMLDivElement>(null);
 
   const handlePrint = () => {
@@ -92,51 +102,83 @@ export default function PermitDetails({ permit, userRole = 'HSE', onUpdate, onBa
   };
 
   const triggerRoleSignature = (role: UserRole) => {
-    if (userRole !== role) {
-      const roleNames: Record<UserRole, string> = {
-        PRODUCTION: 'واحد تولید / درخواست‌کننده',
-        HSE: 'واحد ایمنی و HSE',
-        FOREMAN: 'مسئول شیفت (فورمن)',
-        MANAGER: 'مدیریت ارشد مجتمع'
-      };
-      alert(
-        `⛔ خطای عدم دسترسی و احراز هویت:\n\n` +
-        `سیستم نوبت‌کاری شما با نقش و هویت [${roleNames[userRole]}] فعال است.\n` +
-        `ثبت امضای دیجیتال این مرحله، انحصارا نیازمند ورود با نام‌کاربری و لایسنس [${roleNames[role]}] می‌باشد.\n\n` +
-        `جهت ثبت امضا، لطفاً ابتدا از کادر بالای برنامه نسبت به ورود با حساب کاربری [${roleNames[role]}] اقدام فرمایید.`
-      );
+    setAuthRole(role);
+    setAuthError('');
+    setAuthPassword('');
+    // Preselect user matching role
+    const matchedUser = PRESET_USERS.find(u => {
+      if (role === 'PRODUCTION' || role === 'APPLICANT') {
+        return u.role === 'PRODUCTION' || u.role === 'MAINTENANCE' || u.role === 'ELECTRICAL';
+      }
+      return u.role === role;
+    });
+    setAuthUsername(matchedUser ? matchedUser.username : '');
+    setShowAuthModal(true);
+  };
+
+  const handleVerifyPasswordAndSign = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!authPassword) {
+      setAuthError('لطفاً رمز عبور کاربر مسئول را وارد نمایید.');
       return;
     }
-    setActiveSignRole(role);
+    const user = verifyUserCredentials(authUsername, authPassword);
+    if (!user) {
+      setAuthError('⛔ کلمه عبور وارد شده اشتباه است. امضا به جای سایر اشخاص یا بدون کلمه عبور غیرمجاز است.');
+      return;
+    }
+
+    // Role eligibility check
+    const isApplicantRole = authRole === 'PRODUCTION' || authRole === 'APPLICANT';
+    const isUserApplicant = user.role === 'PRODUCTION' || user.role === 'MAINTENANCE' || user.role === 'ELECTRICAL' || user.role === 'APPLICANT';
+
+    if (isApplicantRole && !isUserApplicant) {
+      setAuthError('کاربر انتخابی فاقد اختیارات سرپرست واحد متقاضی (تولید/نت/برق/مکانیک) است.');
+      return;
+    }
+    if (!isApplicantRole && user.role !== authRole) {
+      setAuthError(`کاربر انتخابی فاقد لایسنس و پست سازمانی مربوط به مرحله [${authRole}] می‌باشد.`);
+      return;
+    }
+
+    // Validation successful!
+    setAuthenticatedSigner(user);
+    setShowAuthModal(false);
+    setActiveSignRole(authRole);
     setShowSignatureModal(true);
   };
 
   const handleSignatureSave = (signature: string) => {
     setShowSignatureModal(false);
     const nowIso = new Date().toISOString();
+    const signerName = authenticatedSigner ? `${authenticatedSigner.fullName} (${authenticatedSigner.department})` : undefined;
 
     if (activeSignRole === 'HSE') {
       onUpdate(permit.id, { 
         status: 'ACTIVE', 
-        hseApprovedBy: permit.hseApprovedBy || 'مهندس ایمنی (HSE)',
+        hseApprovedBy: signerName || permit.hseApprovedBy || 'مهندس ایمنی (HSE)',
         hseSignature: signature,
         hseApprovedAt: nowIso
       });
-    } else if (activeSignRole === 'PRODUCTION') {
+    } else if (activeSignRole === 'PRODUCTION' || activeSignRole === 'APPLICANT') {
       onUpdate(permit.id, {
+        applicantSignature: signature,
+        applicantSignedAt: nowIso,
+        applicantSignedBy: signerName,
         productionSignature: signature,
-        requestedBy: permit.requestedBy || 'سرپرست واحد تولید'
+        requestedBy: signerName || permit.requestedBy || 'سرپرست واحد متقاضی'
       });
     } else if (activeSignRole === 'MANAGER') {
       onUpdate(permit.id, {
         managerSignature: signature,
-        managerApprovedBy: 'مدیریت ارشد دانیال استیل',
+        managerApprovedBy: signerName || 'مدیریت ارشد دانیال استیل',
         managerApprovedAt: nowIso
       });
     } else if (activeSignRole === 'FOREMAN') {
       onUpdate(permit.id, {
         foremanSignature: signature,
-        issuedBy: permit.issuedBy || 'مسئول شیفت بهره‌برداری'
+        foremanSignedAt: nowIso,
+        issuedBy: signerName || permit.issuedBy || 'مسئول شیفت بهره‌برداری'
       });
     }
   };
@@ -602,33 +644,70 @@ export default function PermitDetails({ permit, userRole = 'HSE', onUpdate, onBa
           </div>
         </div>
 
-        {/* Section 6: Approvals & Signatures */}
+        {/* Section 6: Approvals & 3 Formal Signatures Stages */}
         <div className="border border-black p-3 bg-gray-50">
-          <div className="grid grid-cols-3 gap-4 text-center text-xs">
-            <div className="border-r border-gray-300 pr-2">
-              <div className="font-bold mb-1">سرپرست کار / درخواست‌کننده</div>
-              <div className="font-bold">{permit.requestedBy}</div>
-              <div className="text-[10px] text-gray-500 mt-1">تلفن: {permit.supervisorPhone || '---'}</div>
-              <div className="mt-4 border-t border-dashed border-gray-400 pt-1 text-[10px]">امضاء مجری</div>
+          <div className="text-[11px] font-bold text-gray-800 border-b border-gray-400 pb-1.5 mb-2 text-right">
+            تاییدیه، تعهدات و امضاهای دیجیتال ۳ مرحله‌ای پرمیت (به ترتیب گردش کار):
+          </div>
+          <div className="grid grid-cols-3 gap-3 text-center text-xs">
+            {/* Stage 1: Applicant */}
+            <div className="border-r border-gray-300 pr-2 flex flex-col justify-between h-32">
+              <div>
+                <div className="font-bold text-[11px] text-[#ff4d00]">مرحله ۱: درخواست واحد متقاضی</div>
+                <div className="text-[10px] text-gray-600 font-bold">{permit.applicantDepartment || 'واحد تولید/نت/برق'}</div>
+                <div className="font-bold mt-1 text-[11px]">{permit.applicantSignedBy || permit.requestedBy}</div>
+                <div className="text-[9px] text-gray-500 font-mono">کد: {permit.supervisorPersonnelCode || 'DS-2041'}</div>
+              </div>
+              <div className="my-1 border-t border-dashed border-gray-300 pt-1">
+                {(permit.applicantSignature || permit.productionSignature) ? (
+                  <div className="flex flex-col items-center">
+                    <img src={permit.applicantSignature || permit.productionSignature} alt="امضاء متقاضی" className="h-10 object-contain" />
+                    <span className="text-[8px] font-mono text-gray-500">{formatDate(permit.applicantSignedAt)}</span>
+                  </div>
+                ) : (
+                  <div className="text-[10px] text-gray-400 font-bold py-2">در انتظار امضای مرحله ۱</div>
+                )}
+              </div>
             </div>
 
-            <div className="border-r border-gray-300 pr-2">
-              <div className="font-bold mb-1">صادرکننده / فورمن شیفت (بهره‌برداری)</div>
-              <div className="font-bold">{permit.issuedBy || 'مسئول شیفت بهره‌برداری'}</div>
-              <div className="text-[10px] text-gray-500 mt-1">تلفن: {permit.issuedByPhone || '---'}</div>
-              <div className="mt-4 border-t border-dashed border-gray-400 pt-1 text-[10px]">امضاء صادرکننده</div>
+            {/* Stage 2: Issuer / Shift Foreman */}
+            <div className="border-r border-gray-300 pr-2 flex flex-col justify-between h-32">
+              <div>
+                <div className="font-bold text-[11px] text-amber-700">مرحله ۲: صادرکننده / فورمن شیفت</div>
+                <div className="text-[10px] text-gray-600 font-bold">سرپرستی بهره‌برداری</div>
+                <div className="font-bold mt-1 text-[11px]">{permit.issuedBy || 'مسئول شیفت بهره‌برداری'}</div>
+                <div className="text-[9px] text-gray-500 font-mono">تلفن: {permit.issuedByPhone || 'داخلی ۳۰۱۲'}</div>
+              </div>
+              <div className="my-1 border-t border-dashed border-gray-300 pt-1">
+                {permit.foremanSignature ? (
+                  <div className="flex flex-col items-center">
+                    <img src={permit.foremanSignature} alt="امضاء صادرکننده" className="h-10 object-contain" />
+                    <span className="text-[8px] font-mono text-gray-500">{formatDate(permit.foremanSignedAt)}</span>
+                  </div>
+                ) : (
+                  <div className="text-[10px] text-gray-400 font-bold py-2">در انتظار امضای مرحله ۲</div>
+                )}
+              </div>
             </div>
 
-            <div>
-              <div className="font-bold mb-1">تاییدیه ایمنی و HSE</div>
-              <div className="font-bold">{permit.hseApprovedBy || 'کارشناس HSE'}</div>
-              {permit.hseSignature ? (
-                <div className="h-12 flex items-center justify-center my-1">
-                  <img src={permit.hseSignature} alt="امضاء HSE" className="max-h-full" />
-                </div>
-              ) : (
-                <div className="mt-4 border-t border-dashed border-gray-400 pt-1 text-[10px]">امضاء کارشناس HSE</div>
-              )}
+            {/* Stage 3: HSE Officer */}
+            <div className="flex flex-col justify-between h-32">
+              <div>
+                <div className="font-bold text-[11px] text-emerald-700">مرحله ۳: تاییدیه نهایی واحد HSE</div>
+                <div className="text-[10px] text-gray-600 font-bold">مدیریت ایمنی و بهداشت</div>
+                <div className="font-bold mt-1 text-[11px]">{permit.hseApprovedBy || 'کارشناس مسئول HSE'}</div>
+                <div className="text-[9px] text-gray-500 font-mono">تایید و سنجش گازها</div>
+              </div>
+              <div className="my-1 border-t border-dashed border-gray-300 pt-1">
+                {permit.hseSignature ? (
+                  <div className="flex flex-col items-center">
+                    <img src={permit.hseSignature} alt="امضاء HSE" className="h-10 object-contain" />
+                    <span className="text-[8px] font-mono text-gray-500">{formatDate(permit.hseApprovedAt)}</span>
+                  </div>
+                ) : (
+                  <div className="text-[10px] text-gray-400 font-bold py-2">در انتظار امضای مرحله ۳ (تایید نهایی)</div>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -656,6 +735,101 @@ export default function PermitDetails({ permit, userRole = 'HSE', onUpdate, onBa
         )}
 
       </div>
+
+      {showAuthModal && (
+        <div className="fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-50 dir-rtl">
+          <div className="bg-[var(--surface)] border border-[var(--border)] w-full max-w-md rounded shadow-2xl overflow-hidden">
+            <div className="p-4 bg-[var(--surface-light)] border-b border-[var(--border)] flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-[var(--accent)]" />
+                <h3 className="text-sm font-bold text-[var(--ink)] font-vazir">
+                  احراز هویت و تایید امضا - {
+                    authRole === 'PRODUCTION' || authRole === 'APPLICANT' ? 'مرحله ۱: واحد متقاضی' :
+                    authRole === 'FOREMAN' ? 'مرحله ۲: صادرکننده / شیفت' :
+                    authRole === 'HSE' ? 'مرحله ۳: تاییدیه نهایی HSE' : 'مرحله ۴: مدیریت'
+                  }
+                </h3>
+              </div>
+              <button
+                onClick={() => setShowAuthModal(false)}
+                className="text-[var(--ink-muted)] hover:text-white text-xs px-2 py-1 border border-[var(--border)] rounded"
+              >
+                انصراف
+              </button>
+            </div>
+
+            <form onSubmit={handleVerifyPasswordAndSign} className="p-5 space-y-4">
+              <div className="p-3 bg-[var(--bg)] border border-[var(--border)] rounded text-xs space-y-1 font-vazir">
+                <div className="text-[var(--accent)] font-bold">اطلاعات این امضا:</div>
+                <div className="text-[var(--ink-muted)]">
+                  واحد متقاضی: <strong className="text-white">{permit.applicantDepartment || 'واحد مربوطه'}</strong>
+                </div>
+                <div className="text-[var(--ink-muted)]">
+                  عنوان کار: <strong className="text-white">{permit.title}</strong>
+                </div>
+              </div>
+
+              {authError && (
+                <div className="p-3 bg-[var(--danger)]/15 border border-[var(--danger)] text-[var(--danger)] text-xs font-vazir font-bold rounded">
+                  {authError}
+                </div>
+              )}
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-[var(--ink)] font-vazir block">
+                  انتخاب شخص مسئول ثبت امضا:
+                </label>
+                <select
+                  value={authUsername}
+                  onChange={(e) => {
+                    setAuthUsername(e.target.value);
+                    setAuthError('');
+                  }}
+                  className="w-full p-2 bg-[var(--bg)] border border-[var(--border)] text-xs text-[var(--ink)] font-bold rounded outline-none focus:border-[var(--accent)]"
+                >
+                  {PRESET_USERS.map((user) => (
+                    <option key={user.id} value={user.username}>
+                      {user.fullName} - {user.department} ({user.personnelCode})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-[var(--ink)] font-vazir flex items-center gap-1.5">
+                  <Key className="w-3.5 h-3.5 text-[var(--accent)]" /> کلمه عبور این اکانت جهت تایید هویت:
+                </label>
+                <input
+                  type="password"
+                  value={authPassword}
+                  onChange={(e) => setAuthPassword(e.target.value)}
+                  placeholder="رمز عبور اکانت انتخاب شده"
+                  className="w-full p-2.5 bg-[var(--bg)] border border-[var(--border)] text-xs text-white font-mono rounded outline-none focus:border-[var(--accent)]"
+                />
+                <p className="text-[0.65rem] text-[var(--ink-muted)] font-vazir">
+                  💡 رمز عبور اختصاصی: <code className="text-[var(--accent)] font-bold">{PRESET_USERS.find(u => u.username === authUsername)?.passwordHash}</code>
+                </p>
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAuthModal(false)}
+                  className="btn-outline px-4 py-2 text-xs font-bold cursor-pointer font-vazir"
+                >
+                  انصراف
+                </button>
+                <button
+                  type="submit"
+                  className="btn-primary px-5 py-2 text-xs font-bold cursor-pointer font-vazir flex items-center gap-1.5"
+                >
+                  <ShieldCheck className="w-4 h-4" /> تایید کلمه عبور و ورود به امضا
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {showSignatureModal && (
         <SignaturePad

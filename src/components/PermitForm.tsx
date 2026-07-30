@@ -117,6 +117,7 @@ export default function PermitForm({ initialData, onSave, onCancel }: PermitForm
     location: initialData?.location || '',
     
     // Form fields from section 1
+    applicantDepartment: initialData?.applicantDepartment || initialData?.unit || 'واحد نگهداری و تعمیرات (نت)',
     area: initialData?.area || '',
     unit: initialData?.unit || '',
     section: initialData?.section || '',
@@ -339,14 +340,33 @@ export default function PermitForm({ initialData, onSave, onCancel }: PermitForm
               <h2 className="text-base font-bold text-white tracking-wide font-vazir">۱. اطلاعات عمومی و ساختار سازمانی</h2>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+              <div>
+                <label className="block font-mono text-xs text-[#ff4d00] uppercase mb-1 font-bold">۱-۰. واحد متقاضی پرمیت *</label>
+                <select
+                  name="applicantDepartment"
+                  value={formData.applicantDepartment}
+                  onChange={handleChange}
+                  className="w-full p-2.5 bg-[#141417] border border-[#ff4d00]/50 text-white text-sm font-bold focus:outline-none focus:border-[#ff4d00]"
+                >
+                  <option value="واحد نگهداری و تعمیرات (نت)">واحد نگهداری و تعمیرات (نت)</option>
+                  <option value="واحد تولید و نورد گرم / سرد">واحد تولید و نورد گرم / سرد</option>
+                  <option value="واحد برق، کنترل و اتوماسیون">واحد برق، کنترل و اتوماسیون</option>
+                  <option value="واحد مکانیک و هیدرولیک">واحد مکانیک و هیدرولیک</option>
+                  <option value="واحد تاسیسات و سیالات">واحد تاسیسات و سیالات</option>
+                  <option value="واحد انبارها و پشتیبانی">واحد انبارها و پشتیبانی</option>
+                  <option value="واحد ساخت و ابزارسازی">واحد ساخت و ابزارسازی</option>
+                  <option value="شرکت پیمانکار مقیم">شرکت پیمانکار مقیم</option>
+                  <option value="سایر واحدها">سایر واحدها</option>
+                </select>
+              </div>
               <div>
                 <label className="block font-mono text-xs text-white/60 uppercase mb-1 font-bold">۱-۱. ناحیه</label>
                 <input type="text" name="area" value={formData.area} onChange={handleChange} placeholder="مثال: ناحیه نورد/ذوب" className="w-full p-2.5 bg-[#141417] border border-white/10 text-white text-sm font-bold focus:outline-none focus:border-[#ff4d00]" />
               </div>
               <div>
-                <label className="block font-mono text-xs text-white/60 uppercase mb-1 font-bold">۱-۲. واحد</label>
-                <input type="text" name="unit" value={formData.unit} onChange={handleChange} placeholder="مثال: واحد نورد سرد" className="w-full p-2.5 bg-[#141417] border border-white/10 text-white text-sm font-bold focus:outline-none focus:border-[#ff4d00]" />
+                <label className="block font-mono text-xs text-white/60 uppercase mb-1 font-bold">۱-۲. واحد / کارگاه</label>
+                <input type="text" name="unit" value={formData.unit} onChange={handleChange} placeholder="مثال: کارگاه نورد سرد" className="w-full p-2.5 bg-[#141417] border border-white/10 text-white text-sm font-bold focus:outline-none focus:border-[#ff4d00]" />
               </div>
               <div>
                 <label className="block font-mono text-xs text-white/60 uppercase mb-1 font-bold">۱-۳. قسمت</label>
@@ -704,21 +724,25 @@ export default function PermitForm({ initialData, onSave, onCancel }: PermitForm
           <section className="bg-[#0c0c0e] p-5 md:p-6 border border-white/10">
             <div className="mb-4 flex items-center gap-2 border-b border-white/10 pb-3">
               <span className="section-tag">۵</span>
-              <h2 className="text-base font-bold text-white tracking-wide font-vazir">۵. اظهارنامه و اطلاعات مسئولین پرمیت</h2>
+              <h2 className="text-base font-bold text-white tracking-wide font-vazir">۵. اظهارنامه و اطلاعات مسئولین پرمیت (مراحل ۱ و ۲)</h2>
+            </div>
+
+            <div className="p-3 bg-[#ff4d00]/10 border border-[#ff4d00]/30 mb-4 text-xs font-bold text-[#ff4d00]">
+              مرحله ۱: درخواست پرمیت توسط سرپرست واحد متقاضی ({formData.applicantDepartment || 'تولید/نت/برق/مکانیک/...'})
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
               <div>
-                <label className="block font-mono text-xs text-white/60 uppercase mb-1 font-bold">نام و نام خانوادگی سرپرست کار (درخواست‌کننده) *</label>
-                <input required type="text" name="requestedBy" value={formData.requestedBy} onChange={handleChange} className="w-full p-2.5 bg-[#141417] border border-white/10 text-white text-sm font-bold focus:outline-none focus:border-[#ff4d00]" />
+                <label className="block font-mono text-xs text-white/60 uppercase mb-1 font-bold">مرحله ۱: نام سرپرست واحد متقاضی (درخواست‌کننده) *</label>
+                <input required type="text" name="requestedBy" value={formData.requestedBy} onChange={handleChange} placeholder="مثال: مهندس علی محمدی / علیرضا کاظمی" className="w-full p-2.5 bg-[#141417] border border-white/10 text-white text-sm font-bold focus:outline-none focus:border-[#ff4d00]" />
               </div>
               <div>
-                <label className="block font-mono text-xs text-white/60 uppercase mb-1 font-bold">شماره پرسنلی / کارت</label>
-                <input type="text" name="supervisorPersonnelCode" value={formData.supervisorPersonnelCode} onChange={handleChange} className="w-full p-2.5 bg-[#141417] border border-white/10 text-white text-sm font-mono focus:outline-none focus:border-[#ff4d00]" />
+                <label className="block font-mono text-xs text-white/60 uppercase mb-1 font-bold">شماره پرسنلی سرپرست متقاضی</label>
+                <input type="text" name="supervisorPersonnelCode" value={formData.supervisorPersonnelCode} onChange={handleChange} placeholder="مثال: DS-2041" className="w-full p-2.5 bg-[#141417] border border-white/10 text-white text-sm font-mono focus:outline-none focus:border-[#ff4d00]" />
               </div>
               <div>
-                <label className="block font-mono text-xs text-white/60 uppercase mb-1 font-bold">شماره تماس مستقیم</label>
-                <input type="text" name="supervisorPhone" value={formData.supervisorPhone} onChange={handleChange} className="w-full p-2.5 bg-[#141417] border border-white/10 text-white text-sm font-mono focus:outline-none focus:border-[#ff4d00]" />
+                <label className="block font-mono text-xs text-white/60 uppercase mb-1 font-bold">شماره تماس مستقیم سرپرست</label>
+                <input type="text" name="supervisorPhone" value={formData.supervisorPhone} onChange={handleChange} placeholder="مثال: 09123456789" className="w-full p-2.5 bg-[#141417] border border-white/10 text-white text-sm font-mono focus:outline-none focus:border-[#ff4d00]" />
               </div>
             </div>
 
@@ -732,15 +756,19 @@ export default function PermitForm({ initialData, onSave, onCancel }: PermitForm
                   className="w-4 h-4 mt-0.5 accent-[#ff4d00]"
                 />
                 <span className="text-xs text-white/80 leading-relaxed font-bold">
-                  <strong className="text-white">اظهارنامه سرپرست گروه اجرایی:</strong> اینجانب دستورالعمل انجام فعالیت را برای پرسنل کاملاً تشریح نمودم و متعهد می‌گردم بر نحوه فعالیت به‌صورت ایمن نظارت نمایم.
+                  <strong className="text-white">تایید و اظهارنامه سرپرست واحد متقاضی:</strong> اینجانب دستورالعمل انجام فعالیت را برای پرسنل متقاضی کاملاً تشریح نمودم و متعهد می‌گردم بر نحوه فعالیت به‌صورت ایمن نظارت نمایم.
                 </span>
               </label>
             </div>
 
+            <div className="p-3 bg-[#00ffaa]/10 border border-[#00ffaa]/30 mb-4 text-xs font-bold text-[#00ffaa]">
+              مرحله ۲: صادرکننده پرمیت و تاییدکننده آماده‌سازی عملیاتی (فورمن شیفت / بهره‌برداری)
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label className="block font-mono text-xs text-white/60 uppercase mb-1 font-bold">صادرکننده پرمیت / فورمن شیفت (بهره‌برداری)</label>
-                <input type="text" name="issuedBy" value={formData.issuedBy} onChange={handleChange} placeholder="نام فورمن شیفت" className="w-full p-2.5 bg-[#141417] border border-white/10 text-white text-sm font-bold focus:outline-none focus:border-[#ff4d00]" />
+                <label className="block font-mono text-xs text-white/60 uppercase mb-1 font-bold">مرحله ۲: نام صادرکننده / فورمن شیفت *</label>
+                <input required type="text" name="issuedBy" value={formData.issuedBy} onChange={handleChange} placeholder="رضا اکبری (سرپرست شیفت بهره‌برداری)" className="w-full p-2.5 bg-[#141417] border border-white/10 text-white text-sm font-bold focus:outline-none focus:border-[#ff4d00]" />
               </div>
               <div>
                 <label className="block font-mono text-xs text-white/60 uppercase mb-1 font-bold">سمت صادرکننده</label>
