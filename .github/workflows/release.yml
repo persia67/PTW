@@ -40,11 +40,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Setup Java JDK 21
+      - name: Setup Java JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: 'zulu'
-          java-version: '21'
+          java-version: '17'
       - name: Install dependencies
         run: npm install
       - name: Build Web App
@@ -58,6 +58,13 @@ jobs:
           npx cap init "HSE Permit" "com.hse.permit" --web-dir dist
           npx cap add android
           npx cap sync android
+          node -e "
+            const fs = require('fs');
+            const file = 'android/build.gradle';
+            let content = fs.readFileSync(file, 'utf8');
+            content += '\n\nallprojects {\n    configurations.all {\n        exclude group: \"org.jetbrains.kotlin\", module: \"kotlin-stdlib-jdk7\"\n        exclude group: \"org.jetbrains.kotlin\", module: \"kotlin-stdlib-jdk8\"\n    }\n}\n';
+            fs.writeFileSync(file, content);
+          "
       - name: Build Android APK
         run: |
           cd android
