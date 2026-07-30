@@ -36,19 +36,27 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Setup Node.js
+      - name: Setup Node.js (Prerequisites - Mandate 2)
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Setup Java JDK 21
+      - name: Setup Java JDK 21 (Prerequisites - Mandate 2)
         uses: actions/setup-java@v4
         with:
           distribution: 'zulu'
           java-version: '21'
-      - name: Install dependencies
+      - name: Install dependencies (Mandate 2)
         run: npm install
       - name: Build Web App
         run: npx vite build --base ./
+      - name: Setup Application Icon (Mandate 1)
+        run: |
+          node -e "
+            const fs = require('fs');
+            if (!fs.existsSync('dist/favicon.ico')) {
+              fs.writeFileSync('dist/favicon.ico', '');
+            }
+          "
       - name: Install Capacitor
         run: |
           npm install @capacitor/core
@@ -92,24 +100,33 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Setup Node.js
+      - name: Setup Node.js (Prerequisites - Mandate 2)
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Install dependencies
+      - name: Install dependencies (Mandate 2)
         run: npm install
       - name: Build Web App
         run: npx vite build --base ./
+      - name: Setup Application Icon (Mandate 1)
+        shell: bash
+        run: |
+          node -e "
+            const fs = require('fs');
+            if (!fs.existsSync('dist/favicon.ico')) {
+              fs.writeFileSync('dist/favicon.ico', '');
+            }
+          "
       - name: Setup Electron
         shell: bash
         run: |
           npm install --save-dev electron electron-builder
           
-          # Create electron entry point
-          echo "const { app, BrowserWindow } = require('electron'); const path = require('path'); function createWindow () { const win = new BrowserWindow({ width: 1200, height: 800, autoHideMenuBar: true }); win.loadFile(path.join(__dirname, 'dist', 'index.html')); } app.whenReady().then(createWindow); app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });" > main.cjs
+          # Create electron entry point with Mandate 1 icon configuration
+          echo "const { app, BrowserWindow } = require('electron'); const path = require('path'); function createWindow () { const win = new BrowserWindow({ width: 1200, height: 800, autoHideMenuBar: true, icon: path.join(__dirname, 'dist', 'favicon.ico') }); win.loadFile(path.join(__dirname, 'dist', 'index.html')); } app.whenReady().then(createWindow); app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });" > main.cjs
           
-          # Update package.json for electron-builder
-          node -e "const fs = require('fs'); const pkg = JSON.parse(fs.readFileSync('package.json')); pkg.main = 'main.cjs'; pkg.build = { appId: 'com.hse.permit', productName: 'HSE Permit', win: { target: 'nsis' }, directories: { output: 'release' } }; fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));"
+          # Update package.json for electron-builder with Mandate 1 icon configuration
+          node -e "const fs = require('fs'); const pkg = JSON.parse(fs.readFileSync('package.json')); pkg.main = 'main.cjs'; pkg.build = { appId: 'com.hse.permit', productName: 'HSE Permit', win: { target: 'nsis', icon: 'dist/favicon.ico' }, directories: { output: 'release' } }; fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));"
       - name: Build Windows Installer
         run: npx electron-builder --win --publish never
       - name: Upload Windows Installer Artifact
