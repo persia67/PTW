@@ -37,6 +37,8 @@ export default function App() {
     forceNetworkSync, 
     addPermit, 
     updatePermit, 
+    exportToSharedDriveJson,
+    importFromSharedDriveJson,
     generateId, 
     isLoaded 
   } = usePermits();
@@ -221,8 +223,11 @@ export default function App() {
         {view.type === 'DASHBOARD' && (
           <Dashboard 
             permits={permits} 
+            dbConfig={dbConfig}
             onCreateNew={() => setView({ type: 'CREATE' })}
             onViewPermit={(id) => setView({ type: 'VIEW', id })}
+            onExportSharedDrive={exportToSharedDriveJson}
+            onImportSharedDrive={importFromSharedDriveJson}
           />
         )}
 

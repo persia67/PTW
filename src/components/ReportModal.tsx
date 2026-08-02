@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
 import { Permit } from '../types';
-import { X, FileSpreadsheet, Download } from 'lucide-react';
+import { X, FileSpreadsheet, Download, Printer, ShieldCheck } from 'lucide-react';
 import { formatJalali } from '../utils/dateUtils';
 
 interface ReportModalProps {
   permits: Permit[];
   onClose: () => void;
+  onOpenPrintModal?: () => void;
 }
 
-export default function ReportModal({ permits, onClose }: ReportModalProps) {
+export default function ReportModal({ permits, onClose, onOpenPrintModal }: ReportModalProps) {
   const [period, setPeriod] = useState<'WEEKLY' | 'MONTHLY' | 'ALL'>('MONTHLY');
 
   const handleExportCSV = () => {
@@ -119,12 +120,28 @@ export default function ReportModal({ permits, onClose }: ReportModalProps) {
             </div>
           </div>
 
-          <button 
-            onClick={handleExportCSV}
-            className="btn-primary w-full flex items-center justify-center gap-2 py-3.5 rounded-lg text-xs font-black tracking-wider cursor-pointer shadow-lg hover:shadow-[0_0_15px_rgba(255,77,0,0.4)]"
-          >
-            <Download className="w-4 h-4" /> دریافت فایل اکسل / CSV
-          </button>
+          <div className="flex flex-col gap-2.5">
+            <button 
+              onClick={handleExportCSV}
+              className="btn-primary w-full flex items-center justify-center gap-2 py-3 rounded-lg text-xs font-black tracking-wider cursor-pointer shadow-lg hover:shadow-[0_0_15px_rgba(255,77,0,0.4)]"
+            >
+              <Download className="w-4 h-4" /> دریافت فایل اکسل / CSV
+            </button>
+
+            {onOpenPrintModal && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenPrintModal();
+                }}
+                className="w-full flex items-center justify-center gap-2 py-3 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+              >
+                <Printer className="w-4 h-4 text-emerald-400" />
+                <span>چاپ نسخه‌های A4 پرمیتهای تایید شده (HSE)</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

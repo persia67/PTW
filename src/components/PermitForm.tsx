@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Permit, WorkCrewMember } from '../types';
 import { ArrowRight, Save, Plus, Trash2, ShieldAlert, AlertTriangle, Zap, HardHat, FileCheck } from 'lucide-react';
 import { formatJalali } from '../utils/dateUtils';
+import JalaliDateTimePicker from './JalaliDateTimePicker';
 
 interface PermitFormProps {
   initialData?: Permit;
@@ -149,8 +150,12 @@ export default function PermitForm({ initialData, onSave, onCancel }: PermitForm
 
     hseApprovedBy: initialData?.hseApprovedBy || '',
 
-    startTime: initialData?.startTime ? new Date(initialData.startTime).toISOString().slice(0, 16) : '',
-    endTime: initialData?.endTime ? new Date(initialData.endTime).toISOString().slice(0, 16) : '',
+    startTime: initialData?.startTime
+      ? new Date(initialData.startTime).toISOString().slice(0, 16)
+      : new Date().toISOString().slice(0, 16),
+    endTime: initialData?.endTime
+      ? new Date(initialData.endTime).toISOString().slice(0, 16)
+      : new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 16),
   });
 
   const [loto, setLoto] = useState({
@@ -433,30 +438,28 @@ export default function PermitForm({ initialData, onSave, onCancel }: PermitForm
             </div>
           </section>
 
-          {/* Section 2: زمان‌بندی و اعتبار مجوز */}
+          {/* Section 2: زمان‌بندی و اعتبار مجوز (شمسی) */}
           <section className="bg-[#0c0c0e] p-5 md:p-6 border border-white/10">
             <div className="mb-4 flex items-center gap-2 border-b border-white/10 pb-3">
               <span className="section-tag">۲</span>
-              <h2 className="text-base font-bold text-white tracking-wide font-vazir">۲. اعتبار مجوز کار</h2>
+              <h2 className="text-base font-bold text-white tracking-wide font-vazir">۲. زمان‌بندی و اعتبار مجوز کار (تقویم هجری شمسی)</h2>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
-                <label className="block font-mono text-xs text-white/60 uppercase mb-2 font-bold">تاریخ و زمان شروع کار *</label>
-                <input required type="datetime-local" name="startTime" value={formData.startTime} onChange={handleChange} className="w-full p-3 bg-[#141417] border border-white/10 text-white font-mono text-sm focus:outline-none focus:border-[#ff4d00] dir-ltr text-right font-bold" />
-                {formData.startTime && (
-                  <span className="text-xs font-mono text-[#ff4d00] mt-1.5 block font-bold">
-                    📅 تاریخ شمسی: {formatJalali(formData.startTime)}
-                  </span>
-                )}
+                <JalaliDateTimePicker
+                  label="تاریخ و زمان شروع کار"
+                  required
+                  value={formData.startTime}
+                  onChange={(val) => setFormData(prev => ({ ...prev, startTime: val }))}
+                />
               </div>
               <div>
-                <label className="block font-mono text-xs text-white/60 uppercase mb-2 font-bold">تاریخ و زمان پایان اعتبار اولیه *</label>
-                <input required type="datetime-local" name="endTime" value={formData.endTime} onChange={handleChange} className="w-full p-3 bg-[#141417] border border-white/10 text-white font-mono text-sm focus:outline-none focus:border-[#ff4d00] dir-ltr text-right font-bold" />
-                {formData.endTime && (
-                  <span className="text-xs font-mono text-[#ff4d00] mt-1.5 block font-bold">
-                    📅 تاریخ شمسی: {formatJalali(formData.endTime)}
-                  </span>
-                )}
+                <JalaliDateTimePicker
+                  label="تاریخ و زمان پایان اعتبار اولیه"
+                  required
+                  value={formData.endTime}
+                  onChange={(val) => setFormData(prev => ({ ...prev, endTime: val }))}
+                />
               </div>
             </div>
           </section>

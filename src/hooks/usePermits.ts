@@ -1,18 +1,19 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Permit, UserRole, DatabaseConfig } from '../types';
 import { getJalaliYear } from '../utils/dateUtils';
 
 const STORAGE_KEY = 'ptw_permits_data';
 const ROLE_KEY = 'ptw_user_role';
 const DB_CONFIG_KEY = 'ptw_db_config';
+const BROADCAST_CHANNEL_NAME = 'danial_steel_ptw_public_share_sync';
 
 const DEFAULT_DB_CONFIG: DatabaseConfig = {
-  syncMode: 'SQL_SERVER',
+  syncMode: 'SHARED_DRIVE',
   sqlServerHost: '192.168.1.100\\SQLEXPRESS',
   databaseName: 'DanialSteel_PTW',
   sqlUsername: 'hse_admin',
   sharedDrivePath: '\\\\HSE-SERVER\\PTW_ShareData\\permits.json',
-  autoSyncInterval: 15,
+  autoSyncInterval: 10,
   isConnected: true,
   lastSyncTime: new Date().toISOString()
 };
@@ -67,14 +68,22 @@ const INITIAL_SAMPLE_PERMITS: Permit[] = [
       removedBy: '',
       removedAt: ''
     },
+    applicantDepartment: 'واحد تولید و نگهداری',
     requestedBy: 'علی محمدی (سرپرست واحد تولید)',
     supervisorPersonnelCode: 'PER-4402',
     supervisorPhone: '09121112233',
     supervisorDeclarationConfirmed: true,
+    applicantSignedBy: 'علی محمدی',
+    applicantSignedAt: new Date(Date.now() - 3600000 * 4).toISOString(),
+
     issuedBy: 'حسین احمدی (فورمن شیفت)',
     issuedByRole: 'فورمن شیفت بهره‌برداری',
     issuedByPhone: '09123334455',
+    foremanSignedAt: new Date(Date.now() - 3600000 * 3).toISOString(),
+
     hseApprovedBy: 'مهندس رضایی (مدیر HSE)',
+    hseApprovedAt: new Date(Date.now() - 3600000 * 2).toISOString(),
+    
     workCrew: [
       { id: 'c1', fullName: 'علی محمدی', personnelCode: 'PER-4402', phone: '09121112233' },
       { id: 'c2', fullName: 'رضا کریمی', personnelCode: 'PER-4409', phone: '09129998877' }
@@ -85,9 +94,9 @@ const INITIAL_SAMPLE_PERMITS: Permit[] = [
     createdAt: new Date(Date.now() - 3600000 * 4).toISOString(),
     updatedAt: new Date(Date.now() - 3600000 * 2).toISOString(),
     auditLog: [
-      { id: 'a1', action: 'ایجاد درخواست اولیه واحد تولید', performedBy: 'علی محمدی (واحد تولید)', timestamp: new Date(Date.now() - 3600000 * 4).toISOString() },
-      { id: 'a2', action: 'اعمال قفل ایمنی LOTO', performedBy: 'حسن رضایی', timestamp: new Date(Date.now() - 3600000 * 3).toISOString() },
-      { id: 'a3', action: 'تایید و امضای مسئول ایمنی HSE', performedBy: 'مهندس رضایی (مدیر HSE)', timestamp: new Date(Date.now() - 3600000 * 2).toISOString() }
+      { id: 'a1', action: 'مرحله ۱: ایجاد و امضای اولیه توسط متقاضی', performedBy: 'علی محمدی (واحد تولید)', timestamp: new Date(Date.now() - 3600000 * 4).toISOString() },
+      { id: 'a2', action: 'مرحله ۲: بررسی LOTO و امضای فورمن شیفت (صادرکننده)', performedBy: 'حسین احمدی', timestamp: new Date(Date.now() - 3600000 * 3).toISOString() },
+      { id: 'a3', action: 'مرحله ۳: سنجش گازها و تایید نهایی واحد HSE', performedBy: 'مهندس رضایی (مدیر HSE)', timestamp: new Date(Date.now() - 3600000 * 2).toISOString() }
     ]
   }
 ];
@@ -98,7 +107,24 @@ export function usePermits() {
   const [dbConfig, setDbConfig] = useState<DatabaseConfig>(DEFAULT_DB_CONFIG);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // Load state from local storage
+  // Helper to sync state to localStorage and broadcast to other tabs/workstations
+  const saveAndBroadcast = useCallback((newPermits: Permit[]) => {
+    setPermits(newPermits);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(newPermits));
+
+    // Broadcast change across tabs
+    if ('BroadcastChannel' in window) {
+      try {
+        const bc = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
+        bc.postMessage({ type: 'PERMITS_UPDATED', payload: newPermits, timestamp: Date.now() });
+        bc.close();
+      } catch (err) {
+        console.warn('BroadcastChannel error:', err);
+      }
+    }
+  }, []);
+
+  // Initial load
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
@@ -133,12 +159,40 @@ export function usePermits() {
     setIsLoaded(true);
   }, []);
 
-  // Save to local storage
+  // Listen for real-time updates from other workstations/tabs via BroadcastChannel & Storage Event
   useEffect(() => {
-    if (isLoaded) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(permits));
+    if (!isLoaded) return;
+
+    let bc: BroadcastChannel | null = null;
+    if ('BroadcastChannel' in window) {
+      bc = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
+      bc.onmessage = (event) => {
+        if (event.data && event.data.type === 'PERMITS_UPDATED' && Array.isArray(event.data.payload)) {
+          setPermits(event.data.payload);
+        }
+      };
     }
-  }, [permits, isLoaded]);
+
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEY && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          if (Array.isArray(parsed)) {
+            setPermits(parsed);
+          }
+        } catch (err) {
+          console.error('Storage sync error:', err);
+        }
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+
+    return () => {
+      if (bc) bc.close();
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, [isLoaded]);
 
   useEffect(() => {
     if (isLoaded) {
@@ -153,51 +207,79 @@ export function usePermits() {
   }, [dbConfig, isLoaded]);
 
   const addPermit = (permit: Permit) => {
-    const newPermit = {
+    const newPermit: Permit = {
       ...permit,
       auditLog: [{
         id: crypto.randomUUID(),
-        action: 'ثبت درخواست اولیه واحد تولید',
+        action: 'مرحله ۱: ثبت و ارسال درخواست توسط واحد متقاضی',
         performedBy: permit.requestedBy || `کاربر (${userRole})`,
         timestamp: new Date().toISOString()
       }]
     };
-    setPermits((prev) => [newPermit, ...prev]);
+    const updated = [newPermit, ...permits];
+    saveAndBroadcast(updated);
   };
 
   const updatePermit = (id: string, updates: Partial<Permit>, actionMsg?: string) => {
-    setPermits((prev) =>
-      prev.map((p) => {
-        if (p.id !== id) return p;
-        
-        let action = actionMsg || 'ویرایش اطلاعات پرمیت';
-        if (updates.status && updates.status !== p.status) {
-          action = `تغییر وضعیت به ${updates.status}`;
-        }
-        if (updates.loto?.status && updates.loto.status !== p.loto.status) {
-          action = `تغییر وضعیت LOTO به ${updates.loto.status}`;
-        }
+    const updated = permits.map((p) => {
+      if (p.id !== id) return p;
+      
+      let action = actionMsg || 'ویرایش اطلاعات و تایید مراحل پرمیت';
+      if (updates.status && updates.status !== p.status) {
+        action = `تغییر وضعیت به ${updates.status}`;
+      }
+      if (updates.loto?.status && updates.loto.status !== p.loto.status) {
+        action = `تغییر وضعیت LOTO به ${updates.loto.status}`;
+      }
 
-        const newLogEntry = {
-          id: crypto.randomUUID(),
-          action,
-          performedBy: updates.hseApprovedBy || updates.managerApprovedBy || updates.issuedBy || `کاربر (${userRole})`,
-          timestamp: new Date().toISOString(),
-          details: updates.cancellationReason
-        };
+      const newLogEntry = {
+        id: crypto.randomUUID(),
+        action,
+        performedBy: updates.hseApprovedBy || updates.managerApprovedBy || updates.issuedBy || `کاربر (${userRole})`,
+        timestamp: new Date().toISOString(),
+        details: updates.cancellationReason
+      };
 
-        return { 
-          ...p, 
-          ...updates, 
-          updatedAt: new Date().toISOString(),
-          auditLog: [...(p.auditLog || []), newLogEntry]
-        };
-      })
-    );
+      return { 
+        ...p, 
+        ...updates, 
+        updatedAt: new Date().toISOString(),
+        auditLog: [...(p.auditLog || []), newLogEntry]
+      };
+    });
+
+    saveAndBroadcast(updated);
   };
 
   const deletePermit = (id: string) => {
-    setPermits((prev) => prev.filter((p) => p.id !== id));
+    const updated = permits.filter((p) => p.id !== id);
+    saveAndBroadcast(updated);
+  };
+
+  // Export all active permits as a shared drive JSON file
+  const exportToSharedDriveJson = () => {
+    const jsonString = JSON.stringify(permits, null, 2);
+    const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ptw_public_share_permits_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // Import permits from a shared JSON file
+  const importFromSharedDriveJson = (jsonContent: string) => {
+    try {
+      const parsed = JSON.parse(jsonContent);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        saveAndBroadcast(parsed);
+        return { success: true, count: parsed.length };
+      }
+      return { success: false, error: 'فرمت فایل ناپایدار یا خالی است.' };
+    } catch (err) {
+      return { success: false, error: 'خطا در قالب‌بندی JSON فایل اشتراکی.' };
+    }
   };
 
   const forceNetworkSync = () => {
@@ -224,8 +306,11 @@ export function usePermits() {
     addPermit,
     updatePermit,
     deletePermit,
+    exportToSharedDriveJson,
+    importFromSharedDriveJson,
     generateId,
     isLoaded
   };
 }
+
 
