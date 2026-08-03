@@ -8,7 +8,7 @@
   },
   "package": {
     "productName": "DanialSteel_PTW",
-    "version": "2.3.0"
+    "version": "2.4.0"
   },
   "tauri": {
     "allowlist": {
@@ -62,7 +62,7 @@
         "fullscreen": false,
         "height": 850,
         "resizable": true,
-        "title": "سامانه پرمیت کارخانه دانیال استیل (Danial Steel PTW v2.3.0)",
+        "title": "سامانه پرمیت کارخانه دانیال استیل (Danial Steel PTW v2.4.0)",
         "width": 1300,
         "center": true,
         "decorations": true,
