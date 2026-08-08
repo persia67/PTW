@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Permit, UserRole, DatabaseConfig } from '../types';
+import { Permit, UserRole, DatabaseConfig, PermitApproval, PermitStatus } from '../types';
 import { getJalaliYear } from '../utils/dateUtils';
+import { dispatchPermitStatusChangedEvent, verifyApprovalToken } from '../utils/n8nWebhook';
 
 const STORAGE_KEY = 'ptw_permits_data';
 const ROLE_KEY = 'ptw_user_role';
@@ -207,22 +208,31 @@ export function usePermits() {
   }, [dbConfig, isLoaded]);
 
   const addPermit = (permit: Permit) => {
+    const initialStatus = permit.status || 'pending_supervisor';
     const newPermit: Permit = {
       ...permit,
+      status: initialStatus,
+      approvals: permit.approvals || [],
       auditLog: [{
         id: crypto.randomUUID(),
-        action: 'مرحله ۱: ثبت و ارسال درخواست توسط واحد متقاضی',
+        action: `مرحله ۱: ثبت و ارسال درخواست توسط واحد متقاضی (وضعیت: ${initialStatus})`,
         performedBy: permit.requestedBy || `کاربر (${userRole})`,
         timestamp: new Date().toISOString()
       }]
     };
     const updated = [newPermit, ...permits];
     saveAndBroadcast(updated);
+    // Dispatch PermitStatusChanged event to n8n
+    dispatchPermitStatusChangedEvent(newPermit, 'none');
   };
 
   const updatePermit = (id: string, updates: Partial<Permit>, actionMsg?: string) => {
+    let updatedPermit: Permit | null = null;
+    let previousStatus: string = '';
+
     const updated = permits.map((p) => {
       if (p.id !== id) return p;
+      previousStatus = p.status;
       
       let action = actionMsg || 'ویرایش اطلاعات و تایید مراحل پرمیت';
       if (updates.status && updates.status !== p.status) {
@@ -240,16 +250,185 @@ export function usePermits() {
         details: updates.cancellationReason
       };
 
-      return { 
+      updatedPermit = { 
         ...p, 
         ...updates, 
         updatedAt: new Date().toISOString(),
         auditLog: [...(p.auditLog || []), newLogEntry]
       };
+
+      return updatedPermit;
     });
 
     saveAndBroadcast(updated);
+
+    if (updatedPermit && updates.status && updates.status !== previousStatus) {
+      dispatchPermitStatusChangedEvent(updatedPermit, previousStatus);
+    }
   };
+
+  /**
+   * Complete a workflow approval step (Supervisor -> HSE -> Area Owner -> Approved)
+   */
+  const approvePermitWorkflow = (
+    id: string,
+    role: UserRole | string,
+    userName: string,
+    comment?: string,
+    signedVia: 'WEB' | 'N8N_QUICK_LINK' | 'API' = 'WEB'
+  ) => {
+    const target = permits.find(p => p.id === id);
+    if (!target) return;
+
+    const currentStatus = target.status || 'draft';
+    let newStatus: PermitStatus = currentStatus;
+
+    if (currentStatus === 'draft' || currentStatus === 'DRAFT' || currentStatus === 'pending_supervisor' || currentStatus === 'PENDING_SUPERVISOR') {
+      newStatus = 'pending_hse';
+    } else if (currentStatus === 'pending_hse' || currentStatus === 'PENDING_HSE') {
+      newStatus = 'pending_area_owner';
+    } else if (currentStatus === 'pending_area_owner' || currentStatus === 'PENDING_AREA_OWNER') {
+      newStatus = 'approved';
+    } else {
+      newStatus = 'approved';
+    }
+
+    const newApprovalRecord: PermitApproval = {
+      id: `appr_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      permitId: id,
+      permit_id: id,
+      userId: `usr_${role.toLowerCase()}`,
+      userName: userName,
+      role: role,
+      status: 'approved',
+      comment: comment || `تایید شده توسط ${role}`,
+      signedAt: new Date().toISOString(),
+      signed_via: signedVia,
+      ipAddress: '127.0.0.1'
+    };
+
+    const existingApprovals = target.approvals || [];
+    const updatedApprovals = [...existingApprovals, newApprovalRecord];
+
+    const updates: Partial<Permit> = {
+      status: newStatus,
+      approvals: updatedApprovals,
+    };
+
+    if (role === 'SUPERVISOR' || role === 'APPLICANT' || role === 'FOREMAN') {
+      updates.supervisorDeclarationConfirmed = true;
+      updates.applicantSignedBy = userName;
+      updates.applicantSignedAt = new Date().toISOString();
+    } else if (role === 'HSE') {
+      updates.hseApprovedBy = userName;
+      updates.hseApprovedAt = new Date().toISOString();
+    } else if (role === 'AREA_OWNER' || role === 'MANAGER') {
+      updates.managerApprovedBy = userName;
+      updates.managerApprovedAt = new Date().toISOString();
+    }
+
+    const newLogEntry = {
+      id: crypto.randomUUID(),
+      action: `ثبت امضا و تایید در جدول permit_approvals توسط ${userName} (${role}) - وضعیت جدید: ${newStatus}`,
+      performedBy: `${userName} (${role})`,
+      timestamp: new Date().toISOString(),
+      details: comment
+    };
+
+    const updatedPermit: Permit = {
+      ...target,
+      ...updates,
+      updatedAt: new Date().toISOString(),
+      auditLog: [...(target.auditLog || []), newLogEntry]
+    };
+
+    const updatedList = permits.map(p => p.id === id ? updatedPermit : p);
+    saveAndBroadcast(updatedList);
+
+    // Dispatch n8n webhook
+    dispatchPermitStatusChangedEvent(updatedPermit, currentStatus, newApprovalRecord);
+    return updatedPermit;
+  };
+
+  /**
+   * Reject a permit workflow step
+   */
+  const rejectPermitWorkflow = (
+    id: string,
+    role: UserRole | string,
+    userName: string,
+    reason: string,
+    signedVia: 'WEB' | 'N8N_QUICK_LINK' | 'API' = 'WEB'
+  ) => {
+    const target = permits.find(p => p.id === id);
+    if (!target) return;
+
+    const currentStatus = target.status || 'draft';
+
+    const newApprovalRecord: PermitApproval = {
+      id: `rej_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      permitId: id,
+      permit_id: id,
+      userId: `usr_${role.toLowerCase()}`,
+      userName: userName,
+      role: role,
+      status: 'rejected',
+      comment: reason,
+      signedAt: new Date().toISOString(),
+      signed_via: signedVia,
+      ipAddress: '127.0.0.1'
+    };
+
+    const existingApprovals = target.approvals || [];
+    const updatedApprovals = [...existingApprovals, newApprovalRecord];
+
+    const updatedPermit: Permit = {
+      ...target,
+      status: 'rejected',
+      cancellationReason: reason,
+      cancellationTime: new Date().toISOString(),
+      approvals: updatedApprovals,
+      updatedAt: new Date().toISOString(),
+      auditLog: [
+        ...(target.auditLog || []),
+        {
+          id: crypto.randomUUID(),
+          action: `رد درخواست پرمیت توسط ${userName} (${role})`,
+          performedBy: `${userName} (${role})`,
+          timestamp: new Date().toISOString(),
+          details: reason
+        }
+      ]
+    };
+
+    const updatedList = permits.map(p => p.id === id ? updatedPermit : p);
+    saveAndBroadcast(updatedList);
+
+    // Dispatch n8n webhook
+    dispatchPermitStatusChangedEvent(updatedPermit, currentStatus, newApprovalRecord);
+    return updatedPermit;
+  };
+
+  // URL token parsing on load (e.g. ?permitId=...&token=...)
+  useEffect(() => {
+    if (!isLoaded || typeof window === 'undefined') return;
+    const urlParams = new URLSearchParams(window.location.search);
+    const permitId = urlParams.get('permitId');
+    const token = urlParams.get('token');
+
+    if (permitId && token) {
+      const verified = verifyApprovalToken(token);
+      if (verified.valid && verified.permitId === permitId && verified.role && verified.action) {
+        if (verified.action === 'approve') {
+          approvePermitWorkflow(permitId, verified.role, `صاحب امضا (${verified.role})`, 'تایید شده از طریق لینک مستقیم n8n', 'N8N_QUICK_LINK');
+        } else if (verified.action === 'reject') {
+          rejectPermitWorkflow(permitId, verified.role, `صاحب امضا (${verified.role})`, 'رد شده از طریق لینک مستقیم n8n', 'N8N_QUICK_LINK');
+        }
+        // Clean URL search parameters without page reload
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    }
+  }, [isLoaded]);
 
   const deletePermit = (id: string) => {
     const updated = permits.filter((p) => p.id !== id);
@@ -305,6 +484,8 @@ export function usePermits() {
     forceNetworkSync,
     addPermit,
     updatePermit,
+    approvePermitWorkflow,
+    rejectPermitWorkflow,
     deletePermit,
     exportToSharedDriveJson,
     importFromSharedDriveJson,

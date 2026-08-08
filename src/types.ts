@@ -1,10 +1,42 @@
 export type PermitStatus =
+  | 'draft'
+  | 'pending_supervisor'
+  | 'pending_hse'
+  | 'pending_area_owner'
+  | 'approved'
+  | 'rejected'
+  | 'expired'
   | 'DRAFT'
   | 'PENDING'
+  | 'PENDING_SUPERVISOR'
+  | 'PENDING_HSE'
+  | 'PENDING_AREA_OWNER'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'EXPIRED'
   | 'ACTIVE'
   | 'EXTENDED'
   | 'CANCELLED'
   | 'CLOSED';
+
+export interface PermitApproval {
+  id: string;
+  permit_id?: string;
+  permitId?: string;
+  user_id?: string;
+  userId?: string;
+  user_name?: string;
+  userName?: string;
+  role: 'SUPERVISOR' | 'HSE' | 'AREA_OWNER' | 'MANAGER' | string;
+  status: 'approved' | 'rejected' | 'APPROVED' | 'REJECTED';
+  comment?: string;
+  signed_at?: string;
+  signedAt?: string;
+  signed_via?: 'WEB' | 'N8N_QUICK_LINK' | 'API' | string;
+  signedVia?: 'WEB' | 'N8N_QUICK_LINK' | 'API' | string;
+  ip_address?: string;
+  ipAddress?: string;
+}
 
 export type UserRole = 'APPLICANT' | 'PRODUCTION' | 'MAINTENANCE' | 'ELECTRICAL' | 'FOREMAN' | 'HSE' | 'MANAGER';
 
@@ -152,6 +184,7 @@ export interface Permit {
   cancellationTime?: string;
   auditLog: AuditLogEntry[];
   attachments?: string[];
+  approvals?: PermitApproval[];
 }
 
 

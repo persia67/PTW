@@ -22,13 +22,28 @@ export default function CameraCapture({ onCapture, onCancel }: CameraCaptureProp
   }, [stream]);
 
   const startCamera = useCallback(async () => {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setError('مرورگر شما از دسترسی به دوربین پشتیبانی نمی‌کند. می‌توانید فایل تصویر آپلود کنید.');
+    if (typeof window === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setError('مرورگر شما از دسترسی مستقیم به دوربین پشتیبانی نمی‌کند. می‌توانید فایل تصویر آپلود کنید.');
       return;
     }
 
     try {
       setError(null);
+
+      // Check for available video devices first if enumerateDevices is available
+      if (navigator.mediaDevices.enumerateDevices) {
+        try {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const hasVideoInput = devices.some(device => device.kind === 'videoinput');
+          if (!hasVideoInput) {
+            setError('دوربین سخت‌افزاری متصل به دستگاه یافت نشد. لطفاً فایل تصویر را آپلود کنید.');
+            return;
+          }
+        } catch {
+          // Ignore enumeration errors and fallback to getUserMedia
+        }
+      }
+
       let mediaStream: MediaStream;
       try {
         // Try back camera first
@@ -41,13 +56,23 @@ export default function CameraCapture({ onCapture, onCancel }: CameraCaptureProp
           video: true
         });
       }
+
       setStream(mediaStream);
       if (videoRef.current) {
         videoRef.current.srcObject = mediaStream;
       }
-    } catch (err) {
-      console.error('Error accessing camera:', err);
-      setError('دوربینی روی این دستگاه یافت نشد یا دسترسی مسدود است. لطفاً فایل تصویر را آپلود کنید.');
+    } catch (err: any) {
+      console.warn('Camera access handled:', err?.name || err);
+      const isNotFound = err?.name === 'NotFoundError' || err?.name === 'DevicesNotFoundError' || err?.message?.includes('Requested device not found');
+      const isDenied = err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError';
+      
+      if (isNotFound) {
+        setError('هیچ دوربین سخت‌افزاری متصل به سیستم یافت نشد. لطفاً فایل تصویر را از دستگاه خود آپلود کنید.');
+      } else if (isDenied) {
+        setError('دسترسی به دوربین مسدود شده است. لطفاً مجوز دسترسی را در مرورگر فعال کنید یا فایل آپلود کنید.');
+      } else {
+        setError('امکان اتصال به دوربین وجود ندارد. لطفاً فایل تصویر را از دستگاه خود انتخاب کنید.');
+      }
     }
   }, []);
 

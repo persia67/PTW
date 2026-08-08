@@ -1,21 +1,31 @@
 import React, { useState, useRef } from 'react';
-import { Permit, PermitStatus, UserRole, UserAccount } from '../types';
-import { ArrowRight, Printer, Download, Lock, Unlock, CheckCircle, Clock, XCircle, Archive, Camera, AlertTriangle, PhoneCall, ShieldCheck, Check, Key, User } from 'lucide-react';
+import { Permit, PermitStatus, UserRole, UserAccount, PermitApproval } from '../types';
+import { ArrowRight, Printer, Download, Lock, Unlock, CheckCircle, Clock, XCircle, Archive, Camera, AlertTriangle, PhoneCall, ShieldCheck, Check, Key, User, Share2, ExternalLink, Copy, ThumbsUp, ThumbsDown, FileText, Send } from 'lucide-react';
 import SignaturePad from './SignaturePad';
 import CameraCapture from './CameraCapture';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { formatJalali } from '../utils/dateUtils';
 import { PRESET_USERS, verifyUserCredentials } from '../hooks/useAuth';
+import { generateApprovalToken } from '../utils/n8nWebhook';
 
 interface PermitDetailsProps {
   permit: Permit;
   userRole?: UserRole;
   onUpdate: (id: string, updates: Partial<Permit>) => void;
+  onApproveWorkflow?: (id: string, role: string, userName: string, comment?: string) => void;
+  onRejectWorkflow?: (id: string, role: string, userName: string, reason: string) => void;
   onBack: () => void;
 }
 
-export default function PermitDetails({ permit, userRole = 'HSE', onUpdate, onBack }: PermitDetailsProps) {
+export default function PermitDetails({ 
+  permit, 
+  userRole = 'HSE', 
+  onUpdate, 
+  onApproveWorkflow,
+  onRejectWorkflow,
+  onBack 
+}: PermitDetailsProps) {
   const [showSignatureModal, setShowSignatureModal] = useState(false);
   const [activeSignRole, setActiveSignRole] = useState<UserRole>('HSE');
   const [showCameraModal, setShowCameraModal] = useState(false);
@@ -27,6 +37,13 @@ export default function PermitDetails({ permit, userRole = 'HSE', onUpdate, onBa
   const [authPassword, setAuthPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [authenticatedSigner, setAuthenticatedSigner] = useState<UserAccount | null>(null);
+
+  // n8n & Smart Workflow Approval Modal States
+  const [showWorkflowModal, setShowWorkflowModal] = useState(false);
+  const [workflowAction, setWorkflowAction] = useState<'approve' | 'reject'>('approve');
+  const [workflowComment, setWorkflowComment] = useState('');
+  const [showN8nLinksModal, setShowN8nLinksModal] = useState(false);
+  const [copiedLinkType, setCopiedLinkType] = useState<string | null>(null);
 
   const printRef = useRef<HTMLDivElement>(null);
 
@@ -226,6 +243,66 @@ export default function PermitDetails({ permit, userRole = 'HSE', onUpdate, onBa
 
   return (
     <div className="max-w-5xl mx-auto mt-4">
+      {/* Workflow & Approval System 7-Stage Stepper Bar */}
+      <div className="bg-[#141417] border border-white/10 p-5 mb-6 print:hidden shadow-xl rounded-md">
+        <div className="flex items-center justify-between mb-4 border-b border-white/10 pb-3">
+          <div className="flex items-center gap-2">
+            <Share2 className="w-5 h-5 text-sky-400" />
+            <h2 className="text-sm font-bold text-white font-vazir">
+              چرخه گردش‌کار و امضاهای تایید هوشمند n8n (Workflow Status)
+            </h2>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-mono text-sky-400 bg-sky-500/10 px-2.5 py-1 rounded border border-sky-400/30">
+              وضعیت فعلی: {permit.status}
+            </span>
+            <button
+              onClick={() => setShowN8nLinksModal(true)}
+              className="text-xs bg-sky-500 hover:bg-sky-400 text-black font-bold px-3 py-1 rounded cursor-pointer flex items-center gap-1.5 transition-colors"
+              title="تولید لینک‌های امضای هوشمند تک‌کلیکی n8n"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span>لینک امضای n8n</span>
+            </button>
+          </div>
+        </div>
+
+        {/* 7-Stage Workflow Visual Stepper */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-center">
+          {[
+            { key: 'draft', label: 'پیش‌نویس اولیه', role: 'متقاضی' },
+            { key: 'pending_supervisor', label: 'منتظر سرپرست', role: 'سرپرست' },
+            { key: 'pending_hse', label: 'منتظر کارشناس HSE', role: 'HSE' },
+            { key: 'pending_area_owner', label: 'منتظر صاحب منطقه', role: 'صاحب منطقه/مدیر' },
+            { key: 'approved', label: 'تایید و صادر شده', role: 'نهایی' },
+            { key: 'rejected', label: 'رد شده', role: 'لغو' },
+            { key: 'expired', label: 'منقضی شده', role: 'سیستم' }
+          ].map((stage, idx) => {
+            const currentStatusNorm = (permit.status || 'draft').toLowerCase();
+            const isActive = currentStatusNorm === stage.key;
+            const isApproved = (currentStatusNorm === 'approved' || currentStatusNorm === 'active') && stage.key !== 'rejected' && stage.key !== 'expired';
+            const isRejected = currentStatusNorm === 'rejected' && stage.key === 'rejected';
+            
+            let colorClass = 'bg-white/5 border-white/10 text-white/50';
+            if (isActive) {
+              colorClass = 'bg-sky-500/20 border-sky-400 text-sky-300 ring-2 ring-sky-500/50';
+            } else if (isApproved && (stage.key === 'draft' || stage.key === 'pending_supervisor' || stage.key === 'pending_hse' || stage.key === 'pending_area_owner' || stage.key === 'approved')) {
+              colorClass = 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400';
+            } else if (isRejected) {
+              colorClass = 'bg-rose-500/20 border-rose-500 text-rose-300';
+            }
+
+            return (
+              <div key={stage.key} className={`p-2.5 border rounded-sm flex flex-col items-center justify-center transition-all ${colorClass}`}>
+                <div className="text-[0.6rem] font-mono opacity-70 mb-0.5">مرحله {idx + 1}</div>
+                <div className="text-[0.7rem] font-bold font-vazir leading-tight">{stage.label}</div>
+                <div className="text-[0.6rem] text-white/40 mt-1 font-mono">{stage.role}</div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Action Bar - Hidden in print */}
       <div className="bg-[#141417] border border-white/10 p-6 md:p-8 mb-6 print:hidden shadow-xl">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
@@ -249,6 +326,29 @@ export default function PermitDetails({ permit, userRole = 'HSE', onUpdate, onBa
           </div>
           
           <div className="flex flex-wrap gap-2.5">
+            {/* Direct Workflow Approve & Reject Actions */}
+            <button
+              onClick={() => {
+                setWorkflowAction('approve');
+                setShowWorkflowModal(true);
+              }}
+              className="bg-emerald-500 hover:bg-emerald-400 text-black font-black flex items-center gap-2 px-4 py-2.5 text-xs cursor-pointer rounded-md shadow-md transition-colors"
+            >
+              <ThumbsUp className="w-4 h-4" />
+              <span>تایید و ارسال به مرحله بعد</span>
+            </button>
+            
+            <button
+              onClick={() => {
+                setWorkflowAction('reject');
+                setShowWorkflowModal(true);
+              }}
+              className="bg-rose-500/20 border border-rose-500 text-rose-300 hover:bg-rose-500 hover:text-black font-bold flex items-center gap-2 px-4 py-2.5 text-xs cursor-pointer rounded-md transition-colors"
+            >
+              <ThumbsDown className="w-4 h-4" />
+              <span>رد درخواست پرمیت</span>
+            </button>
+
             <button onClick={() => setShowCameraModal(true)} className="btn-outline flex items-center gap-2 px-4 py-2.5 text-xs cursor-pointer rounded-md">
               <Camera className="w-4 h-4 text-sky-400" /> عکس‌برداری
             </button>
@@ -262,32 +362,6 @@ export default function PermitDetails({ permit, userRole = 'HSE', onUpdate, onBa
             <button onClick={handleDownloadPDF} className="btn-outline flex items-center gap-2 px-4 py-2.5 text-xs cursor-pointer rounded-md">
               <Download className="w-4 h-4 text-emerald-400" /> دانلود PDF
             </button>
-            
-            {permit.status === 'DRAFT' && (
-              <button onClick={() => handleStatusChange('PENDING')} className="btn-primary flex items-center gap-2 px-5 py-2.5 text-xs cursor-pointer">
-                ارسال برای تایید
-              </button>
-            )}
-            
-            {permit.status === 'PENDING' && (
-              <button onClick={() => handleStatusChange('ACTIVE')} className="flex items-center gap-2 px-5 py-2.5 bg-[#00ffaa] text-black font-mono font-black text-xs uppercase tracking-wider hover:bg-[#00cc88] transition-colors cursor-pointer border border-white/10">
-                <CheckCircle className="w-4 h-4" /> تایید و صدور
-              </button>
-            )}
-
-            {(permit.status === 'ACTIVE' || permit.status === 'EXTENDED') && (
-              <>
-                <button onClick={handleExtend} className="flex items-center gap-2 px-4 py-2.5 bg-[#00e5ff] text-black font-mono font-black text-xs uppercase tracking-wider hover:bg-[#00b2cc] transition-colors cursor-pointer border border-white/10">
-                  <Clock className="w-4 h-4" /> تمدید
-                </button>
-                <button onClick={() => handleStatusChange('CLOSED')} className="btn-primary flex items-center gap-2 px-4 py-2.5 text-xs cursor-pointer">
-                  <Archive className="w-4 h-4" /> پایان کار
-                </button>
-                <button onClick={() => handleStatusChange('CANCELLED')} className="flex items-center gap-2 px-4 py-2.5 bg-[#ff4d00]/10 text-[#ff4d00] border border-[#ff4d00] font-mono font-bold text-xs uppercase tracking-wider hover:bg-[#ff4d00] hover:text-black transition-colors cursor-pointer">
-                  <XCircle className="w-4 h-4" /> ابطال
-                </button>
-              </>
-            )}
           </div>
         </div>
 
@@ -734,7 +808,248 @@ export default function PermitDetails({ permit, userRole = 'HSE', onUpdate, onBa
           </div>
         )}
 
+        {/* permit_approvals Audit Log Table (Official Approval Records) */}
+        {permit.approvals && permit.approvals.length > 0 && (
+          <div className="mt-6 pt-4 border-t-2 border-black">
+            <div className="font-bold text-xs mb-2 flex items-center justify-between">
+              <span>جدول تاریخچه امضاها و تاییدات سیستم (permit_approvals):</span>
+              <span className="font-mono text-[0.65rem]">RECORDS COUNT: {permit.approvals.length}</span>
+            </div>
+            <table className="w-full text-right border-collapse text-[0.65rem]">
+              <thead>
+                <tr className="bg-gray-100 border-b border-black font-bold">
+                  <th className="p-1 border border-black">ردیف</th>
+                  <th className="p-1 border border-black">امضا کننده / کاربر</th>
+                  <th className="p-1 border border-black">سمت / نقش</th>
+                  <th className="p-1 border border-black">وضعیت تایید</th>
+                  <th className="p-1 border border-black">کانال ثبت</th>
+                  <th className="p-1 border border-black">زمان دقیق امضا</th>
+                  <th className="p-1 border border-black">توضیحات / نظر</th>
+                </tr>
+              </thead>
+              <tbody>
+                {permit.approvals.map((appr: PermitApproval, idx: number) => (
+                  <tr key={appr.id || idx} className="border-b border-black/30">
+                    <td className="p-1 border border-black text-center font-mono">{idx + 1}</td>
+                    <td className="p-1 border border-black font-bold">{appr.userName || appr.userId}</td>
+                    <td className="p-1 border border-black font-mono">{appr.role}</td>
+                    <td className="p-1 border border-black">
+                      <span className={`px-1 rounded font-bold ${
+                        appr.status === 'approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                      }`}>
+                        {appr.status === 'approved' ? 'تایید شد' : 'رد شد'}
+                      </span>
+                    </td>
+                    <td className="p-1 border border-black font-mono dir-ltr">{appr.signed_via || 'WEB'}</td>
+                    <td className="p-1 border border-black font-mono dir-ltr">{formatJalali(appr.signedAt)}</td>
+                    <td className="p-1 border border-black">{appr.comment || '-'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
       </div>
+
+      {/* Workflow Quick Action Modal (Approve / Reject) */}
+      {showWorkflowModal && (
+        <div className="fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-50 dir-rtl">
+          <div className="bg-[var(--surface)] border border-white/20 w-full max-w-lg rounded shadow-2xl overflow-hidden">
+            <div className={`p-4 border-b flex items-center justify-between ${
+              workflowAction === 'approve' ? 'bg-emerald-950/40 border-emerald-500/30' : 'bg-rose-950/40 border-rose-500/30'
+            }`}>
+              <div className="flex items-center gap-2">
+                {workflowAction === 'approve' ? (
+                  <ThumbsUp className="w-5 h-5 text-emerald-400" />
+                ) : (
+                  <ThumbsDown className="w-5 h-5 text-rose-400" />
+                )}
+                <h3 className="text-sm font-bold text-white font-vazir">
+                  {workflowAction === 'approve' ? 'تایید و انتقال پرمیت به مرحله بعد' : 'رد پرمیت کاری'}
+                </h3>
+              </div>
+              <button
+                onClick={() => setShowWorkflowModal(false)}
+                className="text-white/60 hover:text-white text-xs px-2 py-1 border border-white/20 rounded"
+              >
+                انصراف
+              </button>
+            </div>
+
+            <form 
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (workflowAction === 'approve') {
+                  if (onApproveWorkflow) {
+                    onApproveWorkflow(permit.id, userRole, `کاربر (${userRole})`, workflowComment || 'تایید شده از سامانه');
+                  } else {
+                    onUpdate(permit.id, { status: 'approved' });
+                  }
+                } else {
+                  if (onRejectWorkflow) {
+                    onRejectWorkflow(permit.id, userRole, `کاربر (${userRole})`, workflowComment || 'رد شد');
+                  } else {
+                    onUpdate(permit.id, { status: 'rejected', cancellationReason: workflowComment });
+                  }
+                }
+                setShowWorkflowModal(false);
+                setWorkflowComment('');
+              }}
+              className="p-5 space-y-4"
+            >
+              <div className="p-3 bg-white/5 border border-white/10 rounded text-xs space-y-1 font-vazir">
+                <div>شماره پرمیت: <strong className="text-sky-400 font-mono">{permit.id}</strong></div>
+                <div>نقش صادرکننده امضا: <strong className="text-amber-400">{userRole}</strong></div>
+                <div>وضعیت فعلی: <span className="font-mono bg-white/10 px-1.5 py-0.5 rounded">{permit.status}</span></div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-white font-vazir block">
+                  {workflowAction === 'approve' ? 'توضیحات و دستورات تایید (اختیاری):' : 'دلیل رد پرمیت (الزامی):'}
+                </label>
+                <textarea
+                  value={workflowComment}
+                  onChange={(e) => setWorkflowComment(e.target.value)}
+                  required={workflowAction === 'reject'}
+                  rows={3}
+                  placeholder={workflowAction === 'approve' ? 'توضیحات مربوط به تایید ایمنی، تجهیزات و نفرات...' : 'علت عدم تایید یا نقص تمهیدات ایمنی...'}
+                  className="w-full p-2.5 bg-[#0c0c0e] border border-white/20 text-xs text-white rounded outline-none focus:border-sky-400 font-vazir"
+                />
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowWorkflowModal(false)}
+                  className="btn-outline px-4 py-2 text-xs font-bold font-vazir cursor-pointer"
+                >
+                  انصراف
+                </button>
+                <button
+                  type="submit"
+                  className={`px-5 py-2 text-xs font-bold font-vazir flex items-center gap-1.5 rounded cursor-pointer ${
+                    workflowAction === 'approve' ? 'bg-emerald-500 text-black hover:bg-emerald-400' : 'bg-rose-500 text-white hover:bg-rose-400'
+                  }`}
+                >
+                  {workflowAction === 'approve' ? (
+                    <>
+                      <ThumbsUp className="w-4 h-4" /> ثبت تایید و اطلاع به n8n
+                    </>
+                  ) : (
+                    <>
+                      <ThumbsDown className="w-4 h-4" /> ثبت رد درخواست و ارسال وب‌بوک
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* n8n Smart Link Generator Modal */}
+      {showN8nLinksModal && (
+        <div className="fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-50 dir-rtl">
+          <div className="bg-[var(--surface)] border border-sky-500/30 w-full max-w-2xl rounded shadow-2xl overflow-hidden">
+            <div className="p-4 bg-sky-950/40 border-b border-sky-500/30 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Share2 className="w-5 h-5 text-sky-400" />
+                <h3 className="text-sm font-bold text-white font-vazir">
+                  تولید لینک‌های امضای هوشمند تک‌کلیکی n8n (Smart Approval Links)
+                </h3>
+              </div>
+              <button
+                onClick={() => setShowN8nLinksModal(false)}
+                className="text-white/60 hover:text-white text-xs px-2 py-1 border border-white/20 rounded"
+              >
+                بستن
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              <p className="text-xs text-white/80 leading-relaxed font-vazir">
+                این لینک‌ها حاوی امضای دیجیتال امن <code>APPROVAL_SECRET_KEY</code> می‌باشند که صاحبان امضا در n8n یا ایمیل یا تلگرام/بله می‌توانند بدون نیاز به ورود مجدد به سامانه، فقط با یک کلیک پرمیت را تایید یا رد کنند.
+              </p>
+
+              {['SUPERVISOR', 'HSE', 'AREA_OWNER'].map((role) => {
+                const approveToken = generateApprovalToken(permit.id, role, 'approve');
+                const rejectToken = generateApprovalToken(permit.id, role, 'reject');
+
+                const origin = typeof window !== 'undefined' ? window.location.origin : '';
+                const approveUrl = `${origin}?permitId=${permit.id}&token=${approveToken}`;
+                const rejectUrl = `${origin}?permitId=${permit.id}&token=${rejectToken}`;
+
+                return (
+                  <div key={role} className="p-3 bg-white/5 border border-white/10 rounded-sm space-y-2">
+                    <div className="text-xs font-bold text-sky-300 font-vazir flex justify-between items-center">
+                      <span>نقش: {role === 'SUPERVISOR' ? 'سرپرست واحد' : role === 'HSE' ? 'کارشناس ایمنی HSE' : 'صاحب منطقه / مدیریت'} ({role})</span>
+                      <span className="text-[0.6rem] font-mono bg-sky-500/20 px-1.5 py-0.5 rounded text-sky-200">TOKEN SECURED</span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <label className="text-[0.65rem] text-emerald-400 font-mono block">لینک مستقیم تایید (Approve URL):</label>
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="text"
+                            readOnly
+                            value={approveUrl}
+                            className="w-full bg-[#0c0c0e] border border-white/10 p-1.5 text-[0.65rem] font-mono text-emerald-300 rounded dir-ltr"
+                          />
+                          <button
+                            onClick={() => {
+                              navigator.clipboard.writeText(approveUrl);
+                              setCopiedLinkType(`appr_${role}`);
+                              setTimeout(() => setCopiedLinkType(null), 2000);
+                            }}
+                            className="p-1.5 bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold rounded cursor-pointer shrink-0"
+                            title="کپی لینک تایید"
+                          >
+                            {copiedLinkType === `appr_${role}` ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-[0.65rem] text-rose-400 font-mono block">لینک مستقیم رد (Reject URL):</label>
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="text"
+                            readOnly
+                            value={rejectUrl}
+                            className="w-full bg-[#0c0c0e] border border-white/10 p-1.5 text-[0.65rem] font-mono text-rose-300 rounded dir-ltr"
+                          />
+                          <button
+                            onClick={() => {
+                              navigator.clipboard.writeText(rejectUrl);
+                              setCopiedLinkType(`rej_${role}`);
+                              setTimeout(() => setCopiedLinkType(null), 2000);
+                            }}
+                            className="p-1.5 bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold rounded cursor-pointer shrink-0"
+                            title="کپی لینک رد"
+                          >
+                            {copiedLinkType === `rej_${role}` ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+
+              <div className="pt-2 flex justify-end">
+                <button
+                  onClick={() => setShowN8nLinksModal(false)}
+                  className="btn-primary px-5 py-2 text-xs font-bold font-vazir"
+                >
+                  متوجه شدم
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showAuthModal && (
         <div className="fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-50 dir-rtl">

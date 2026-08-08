@@ -37,6 +37,8 @@ export default function App() {
     forceNetworkSync, 
     addPermit, 
     updatePermit, 
+    approvePermitWorkflow,
+    rejectPermitWorkflow,
     exportToSharedDriveJson,
     importFromSharedDriveJson,
     generateId, 
@@ -243,6 +245,8 @@ export default function App() {
             permit={currentPermit} 
             userRole={userRole}
             onUpdate={handleUpdate} 
+            onApproveWorkflow={approvePermitWorkflow}
+            onRejectWorkflow={rejectPermitWorkflow}
             onBack={() => setView({ type: 'DASHBOARD' })}
           />
         )}

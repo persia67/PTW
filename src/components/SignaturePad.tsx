@@ -33,13 +33,27 @@ export default function SignaturePad({ title = 'ثبت و تایید امضای 
   }, [cameraStream]);
 
   const startCamera = useCallback(async () => {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setCameraError('مرورگر شما از دسترسی مستقیم به دوربین پشتیبانی نمی‌کند.');
+    if (typeof window === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setCameraError('مرورگر شما از دسترسی مستقیم به دوربین پشتیبانی نمی‌کند. می‌توانید از تب «بارگذاری فایل» استفاده کنید.');
       return;
     }
 
     try {
       setCameraError(null);
+
+      if (navigator.mediaDevices.enumerateDevices) {
+        try {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const hasVideoInput = devices.some(device => device.kind === 'videoinput');
+          if (!hasVideoInput) {
+            setCameraError('دوربین سخت‌افزاری متصل به دستگاه یافت نشد. می‌توانید از تب «بارگذاری فایل» یا «رسم دستی» استفاده کنید.');
+            return;
+          }
+        } catch {
+          // Ignore enumeration errors
+        }
+      }
+
       let mediaStream: MediaStream;
       try {
         mediaStream = await navigator.mediaDevices.getUserMedia({
@@ -53,9 +67,18 @@ export default function SignaturePad({ title = 'ثبت و تایید امضای 
       if (videoRef.current) {
         videoRef.current.srcObject = mediaStream;
       }
-    } catch (err) {
-      console.error('Camera access error:', err);
-      setCameraError('دسترسی به دوربین مسدود شده یا دوربینی روی این دستگاه یافت نشد.');
+    } catch (err: any) {
+      console.warn('Camera access handled:', err?.name || err);
+      const isNotFound = err?.name === 'NotFoundError' || err?.name === 'DevicesNotFoundError' || err?.message?.includes('Requested device not found');
+      const isDenied = err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError';
+
+      if (isNotFound) {
+        setCameraError('هیچ دوربینی متصل به دستگاه یافت نشد. لطفاً از تب «بارگذاری فایل» یا «رسم دستی» استفاده نمایید.');
+      } else if (isDenied) {
+        setCameraError('دسترسی به دوربین توسط مرورگر مسدود شده است. لطفاً مجوز را فعال کرده یا فایل بارگذاری کنید.');
+      } else {
+        setCameraError('دسترسی به دوربین با خطا مواجه شد.');
+      }
     }
   }, [facingMode]);
 
@@ -327,8 +350,24 @@ export default function SignaturePad({ title = 'ثبت و تایید امضای 
                     <AlertCircle className="w-10 h-10 text-[#ff4d00] mx-auto" />
                     <p className="text-xs text-[#ff4d00] font-bold font-vazir">{cameraError}</p>
                     <p className="text-[0.7rem] text-white/60 font-vazir">
-                      می‌توانید از تب «بارگذاری فایل» تصویر عکس‌برداری‌شده امضای خود را ارسال کنید.
+                      می‌توانید از تب «بارگذاری فایل» یا «رسم دستی» تصویر امضای خود را ثبت کنید.
                     </p>
+                    <div className="flex justify-center gap-2 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setMode('UPLOAD')}
+                        className="px-3.5 py-1.5 bg-[#00e5ff] text-black text-xs font-bold rounded cursor-pointer font-vazir"
+                      >
+                        بارگذاری فایل
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMode('DRAW')}
+                        className="px-3.5 py-1.5 bg-white/10 hover:bg-white/20 text-white text-xs font-bold rounded cursor-pointer font-vazir"
+                      >
+                        رسم دستی
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <>

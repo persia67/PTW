@@ -19,13 +19,31 @@ interface DashboardProps {
   onImportSharedDrive?: (jsonContent: string) => { success: boolean; count?: number; error?: string };
 }
 
-const statusMap: Record<PermitStatus, { label: string, color: string, icon: React.ReactNode }> = {
+const statusMap: Partial<Record<PermitStatus, { label: string, color: string, icon: React.ReactNode }>> = {
+  draft: { label: 'پیش‌نویس اولیه', color: 'bg-white/5 text-white/70 border border-white/10', icon: <FileText className="w-3.5 h-3.5" /> },
+  pending_supervisor: { label: 'در انتظار تایید سرپرست', color: 'bg-amber-500/10 text-amber-400 border border-amber-500/30', icon: <Clock className="w-3.5 h-3.5" /> },
+  pending_hse: { label: 'در انتظار کارشناس HSE', color: 'bg-sky-500/10 text-sky-400 border border-sky-500/30', icon: <Clock className="w-3.5 h-3.5" /> },
+  pending_area_owner: { label: 'در انتظار صاحب منطقه/مدیر', color: 'bg-purple-500/10 text-purple-300 border border-purple-500/30', icon: <Clock className="w-3.5 h-3.5" /> },
+  approved: { label: 'تایید و صادر شده', color: 'bg-[#00ffaa]/10 text-[#00ffaa] border border-[#00ffaa]/30', icon: <CheckCircle className="w-3.5 h-3.5" /> },
+  rejected: { label: 'رد / لغو شده', color: 'bg-rose-500/10 text-rose-400 border border-rose-500/30', icon: <XCircle className="w-3.5 h-3.5" /> },
+  expired: { label: 'منقضی شده', color: 'bg-white/5 text-white/40 border border-white/10', icon: <Archive className="w-3.5 h-3.5" /> },
   DRAFT: { label: 'مرحله ۱: پیش‌نویس متقاضی', color: 'bg-white/5 text-white/70 border border-white/10', icon: <FileText className="w-3.5 h-3.5" /> },
   PENDING: { label: 'مرحله ۲ و ۳: در انتظار بررسی و صادرکننده', color: 'bg-amber-500/10 text-amber-400 border border-amber-500/30 shadow-[0_0_8px_rgba(245,158,11,0.15)]', icon: <Clock className="w-3.5 h-3.5" /> },
+  PENDING_SUPERVISOR: { label: 'در انتظار سرپرست', color: 'bg-amber-500/10 text-amber-400 border border-amber-500/30', icon: <Clock className="w-3.5 h-3.5" /> },
+  PENDING_HSE: { label: 'در انتظار HSE', color: 'bg-sky-500/10 text-sky-400 border border-sky-500/30', icon: <Clock className="w-3.5 h-3.5" /> },
+  PENDING_AREA_OWNER: { label: 'در انتظار مدیریت', color: 'bg-purple-500/10 text-purple-300 border border-purple-500/30', icon: <Clock className="w-3.5 h-3.5" /> },
+  APPROVED: { label: 'تایید نهایی / صادر شده', color: 'bg-[#00ffaa]/10 text-[#00ffaa] border border-[#00ffaa]/30', icon: <CheckCircle className="w-3.5 h-3.5" /> },
+  REJECTED: { label: 'رد شده', color: 'bg-rose-500/10 text-rose-400 border border-rose-500/30', icon: <XCircle className="w-3.5 h-3.5" /> },
+  EXPIRED: { label: 'منقضی شده', color: 'bg-white/5 text-white/40 border border-white/10', icon: <Archive className="w-3.5 h-3.5" /> },
   ACTIVE: { label: 'تایید نهایی / در حال اجرا', color: 'bg-[#00ffaa]/10 text-[#00ffaa] border border-[#00ffaa]/30 shadow-[0_0_10px_rgba(0,255,170,0.15)]', icon: <CheckCircle className="w-3.5 h-3.5" /> },
   EXTENDED: { label: 'تمدید شده', color: 'bg-sky-500/10 text-sky-400 border border-sky-500/30', icon: <Clock className="w-3.5 h-3.5" /> },
   CANCELLED: { label: 'ابطال شده', color: 'bg-[#ff4d00]/10 text-[#ff4d00] border border-[#ff4d00]/30', icon: <XCircle className="w-3.5 h-3.5" /> },
   CLOSED: { label: 'خاتمه یافته / بایگانی', color: 'bg-white/5 text-white/40 border border-white/10', icon: <Archive className="w-3.5 h-3.5" /> },
+};
+
+const getStatusBadge = (status?: string) => {
+  const key = (status || 'DRAFT') as PermitStatus;
+  return statusMap[key] || { label: status || 'نامشخص', color: 'bg-white/5 text-white/70 border border-white/10', icon: <FileText className="w-3.5 h-3.5" /> };
 };
 
 type CirculationStageFilter = 'ALL' | 'STAGE_1' | 'STAGE_2' | 'STAGE_3' | 'STAGE_4';
