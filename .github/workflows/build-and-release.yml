@@ -38,7 +38,10 @@ jobs:
           targets: x86_64-pc-windows-msvc
 
       - name: Install Node Dependencies
-        run: npm ci || npm install
+        shell: bash
+        run: |
+          npm install --include=optional
+          npm install --no-save @rollup/rollup-win32-x64-msvc || true
 
       - name: Extract Application Version
         id: get_version
@@ -135,7 +138,7 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Install Node Dependencies
-        run: npm ci || npm install
+        run: npm install --include=optional
 
       - name: Extract Application Version
         id: get_version

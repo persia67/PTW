@@ -1,19 +1,31 @@
 import { Permit, PermitApproval } from '../types';
 
-export const DEFAULT_N8N_WEBHOOK_URL = process.env.N8N_WEBHOOK_URL || 'https://n8n.example.com/webhook/danial-steel-ptw-status';
-export const SECRET_KEY = process.env.APPROVAL_SECRET_KEY || 'danial-steel-ptw-secret-key-2026';
+export const DEFAULT_N8N_WEBHOOK_URL = (typeof process !== 'undefined' && process.env?.N8N_WEBHOOK_URL) || '';
+export const SECRET_KEY = (typeof process !== 'undefined' && process.env?.APPROVAL_SECRET_KEY) || 'danial-steel-ptw-secret-key-2026';
+
+/**
+ * Checks if a webhook URL is genuinely configured (not empty and not a placeholder example)
+ */
+export function isN8nWebhookConfigured(url?: string): boolean {
+  if (!url || typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (trimmed.length < 10) return false;
+  if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) return false;
+  if (trimmed.includes('example.com') || trimmed.includes('localhost:999999')) return false;
+  return true;
+}
 
 export function getN8nWebhookUrl(): string {
   if (typeof window !== 'undefined') {
     const stored = localStorage.getItem('ptw_n8n_webhook_url');
-    if (stored) return stored;
+    if (stored && stored.trim() !== '') return stored.trim();
   }
   return DEFAULT_N8N_WEBHOOK_URL;
 }
 
 export function setN8nWebhookUrl(url: string): void {
   if (typeof window !== 'undefined') {
-    localStorage.setItem('ptw_n8n_webhook_url', url);
+    localStorage.setItem('ptw_n8n_webhook_url', (url || '').trim());
   }
 }
 
@@ -86,9 +98,20 @@ export function getNextApproverRole(status: string): string {
 export async function dispatchPermitStatusChangedEvent(
   permit: Permit,
   previousStatus?: string,
-  latestApproval?: PermitApproval
-): Promise<{ success: boolean; status?: number; error?: string }> {
-  const webhookUrl = getN8nWebhookUrl();
+  latestApproval?: PermitApproval,
+  targetWebhookUrl?: string
+): Promise<{ success: boolean; skipped?: boolean; status?: number; error?: string }> {
+  const webhookUrl = targetWebhookUrl || getN8nWebhookUrl();
+
+  // If webhook is not configured or uses placeholder example, safely skip
+  if (!isN8nWebhookConfigured(webhookUrl)) {
+    return { 
+      success: false, 
+      skipped: true, 
+      error: 'آدرس وب‌بوک n8n تنظیم نشده است.' 
+    };
+  }
+
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : (process.env.APP_URL || 'http://localhost:3000');
 
   const nextRole = getNextApproverRole(permit.status);
@@ -139,9 +162,10 @@ export async function dispatchPermitStatusChangedEvent(
     }
   };
 
-  console.log(`[Event: PermitStatusChanged] Dispatching webhook to n8n: ${webhookUrl}`, eventPayload);
-
   try {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 6000) : null;
+
     const response = await fetch(webhookUrl, {
       method: 'POST',
       headers: {
@@ -150,17 +174,19 @@ export async function dispatchPermitStatusChangedEvent(
         'X-PTW-Permit-ID': permit.id,
       },
       body: JSON.stringify(eventPayload),
+      signal: controller?.signal,
     });
 
+    if (timeoutId) clearTimeout(timeoutId);
+
     if (response.ok) {
-      console.log(`[n8n Webhook] Successfully sent event for permit ${permit.id}`);
       return { success: true, status: response.status };
     } else {
-      console.warn(`[n8n Webhook] n8n returned non-200 status: ${response.status}`);
       return { success: false, status: response.status, error: `HTTP ${response.status}` };
     }
   } catch (err: any) {
-    console.warn(`[n8n Webhook] Network/dispatch notice:`, err?.message || err);
-    return { success: false, error: err?.message || 'Network error' };
+    // Graceful error capture without breaking UI execution
+    return { success: false, error: err?.message || 'ارتباط با سرور n8n برقرار نشد' };
   }
 }
+

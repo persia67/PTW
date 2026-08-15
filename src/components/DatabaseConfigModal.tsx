@@ -24,10 +24,22 @@ export default function DatabaseConfigModal({
   const [n8nTestResult, setN8nTestResult] = useState<{ success: boolean; message: string } | null>(null);
 
   const handleTestN8nConnection = async () => {
+    if (!n8nUrl || n8nUrl.trim() === '' || n8nUrl.includes('example.com')) {
+      setN8nTestResult({
+        success: false,
+        message: 'لطفاً ابتدا یک آدرس Webhook معتبر برای n8n وارد کنید.'
+      });
+      return;
+    }
+
     setIsTestingN8n(true);
     setN8nTestResult(null);
     try {
-      const res = await fetch('/api/v1/webhooks/test-n8n', { method: 'POST' });
+      const res = await fetch('/api/v1/webhooks/test-n8n', { 
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: n8nUrl.trim() })
+      });
       const data = await res.json();
       setIsTestingN8n(false);
       if (data.success) {
@@ -38,7 +50,7 @@ export default function DatabaseConfigModal({
       } else {
         setN8nTestResult({
           success: false,
-          message: `خطا در ارسال هوک n8n: ${data.message || data.result?.error}`
+          message: data.message || `خطا در ارسال هوک n8n: ${data.result?.error || 'خطای شبکه'}`
         });
       }
     } catch (err: any) {

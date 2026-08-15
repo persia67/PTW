@@ -323,6 +323,7 @@ app.get('/api/v1/permits/:id/reject', handleRejectRequest);
 
 // POST /api/v1/webhooks/test-n8n - Test Webhook Trigger
 app.post('/api/v1/webhooks/test-n8n', async (req: Request, res: Response) => {
+  const customUrl = req.body?.url;
   const dummyPermit: any = {
     id: 'PTW-TEST-001',
     serialNumber: 'SN-TEST',
@@ -341,12 +342,26 @@ app.post('/api/v1/webhooks/test-n8n', async (req: Request, res: Response) => {
     updatedAt: new Date().toISOString()
   };
 
-  const result = await dispatchPermitStatusChangedEvent(dummyPermit);
+  const result = await dispatchPermitStatusChangedEvent(dummyPermit, 'none', undefined, customUrl);
   res.json({
     success: result.success,
-    message: result.success ? 'n8n Webhook notification sent successfully!' : `Failed to send n8n webhook: ${result.error}`,
+    message: result.success 
+      ? 'رویداد تست PermitStatusChanged با موفقیت به سیستم n8n ارسال شد.' 
+      : (result.skipped 
+          ? 'آدرس وب‌بوک n8n هنوز تنظیم نشده است. لطفاً ابتدا آدرس URL وب‌بوک n8n را وارد کنید.' 
+          : `خطا در ارسال هوک n8n: ${result.error || 'خطای شبکه'}`),
     result
   });
+});
+
+// POST /api/v1/webhooks/dispatch-n8n - Proxy Dispatch Webhook
+app.post('/api/v1/webhooks/dispatch-n8n', async (req: Request, res: Response) => {
+  const { permit, previousStatus, latestApproval, url } = req.body || {};
+  if (!permit) {
+    return res.status(400).json({ success: false, error: 'Permit data is required' });
+  }
+  const result = await dispatchPermitStatusChangedEvent(permit, previousStatus, latestApproval, url);
+  res.json(result);
 });
 
 // Helper for rendering clean Persian HTML response for quick approval links
