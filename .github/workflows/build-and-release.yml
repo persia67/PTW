@@ -41,7 +41,7 @@ jobs:
         shell: bash
         run: |
           npm install --include=optional
-          npm install --no-save @rollup/rollup-win32-x64-msvc lightningcss-win32-x64-msvc @esbuild/win32-x64 || true
+          npm install --no-save @tailwindcss/oxide-win32-x64-msvc @rollup/rollup-win32-x64-msvc lightningcss-win32-x64-msvc @esbuild/win32-x64 || true
 
       - name: Extract Application Version
         id: get_version

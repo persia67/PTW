@@ -41,6 +41,8 @@
     "vite": "^6.2.3"
   },
   "optionalDependencies": {
+    "@tailwindcss/oxide-win32-x64-msvc": "^4.0.0",
+    "@tailwindcss/oxide-linux-x64-gnu": "^4.0.0",
     "@rollup/rollup-win32-x64-msvc": "^4.0.0",
     "@rollup/rollup-linux-x64-gnu": "^4.0.0",
     "lightningcss-win32-x64-msvc": ">=1.29.0",
