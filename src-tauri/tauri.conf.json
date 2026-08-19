@@ -47,7 +47,7 @@
       },
       "resources": [],
       "shortDescription": "Danial Steel PTW System",
-      "targets": "all",
+      "targets": ["msi", "nsis"],
       "windows": {
         "certificateThumbprint": null,
         "digestAlgorithm": "sha256",

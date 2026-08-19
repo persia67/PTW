@@ -2,6 +2,10 @@ node_modules/
 build/
 dist/
 coverage/
+android/
+release-windows/
+release-android/
+release-artifacts/
 .DS_Store
 *.log
 .env*
