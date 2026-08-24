@@ -24,6 +24,10 @@ permissions:
   contents: write
   packages: write
 
+env:
+  NODE_OPTIONS: "--no-deprecation"
+  RELEASE_TAG: "v3.0.0-build-${{ github.run_number }}"
+
 jobs:
   # =========================================================================
   # 1. BUILD WINDOWS DESKTOP INSTALLERS (Tauri 2: NSIS Setup .exe & MSI)
@@ -36,10 +40,10 @@ jobs:
       - name: 📥 Checkout Repository
         uses: actions/checkout@v4
 
-      - name: 🟢 Setup Node.js (v20)
+      - name: 🟢 Setup Node.js (v22 LTS)
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
 
       - name: 🦀 Setup Rust Toolchain (Stable)
@@ -62,7 +66,7 @@ jobs:
         run: npm run build
 
       - name: 🛠️ Install Tauri 2 CLI
-        run: npm install -g @tauri-apps/cli@next
+        run: npm install -g @tauri-apps/cli
 
       - name: 🚀 Compile Tauri 2 Windows Desktop Bundle (NSIS & MSI)
         run: |
@@ -70,7 +74,7 @@ jobs:
         env:
           CI: true
 
-      - name: 📂 Prepare Desktop Artifacts
+      - name: 📂 Prepare Desktop Release Binaries
         shell: bash
         run: |
           mkdir -p release-desktop
@@ -81,17 +85,43 @@ jobs:
           # Find and copy MSI installer
           find src-tauri/target/release/bundle/msi -type f -name "*.msi" -exec cp {} release-desktop/DanialSteel-PTW-v3.0.0-Installer.msi \; 2>/dev/null || true
           
-          # Fallback copy if in general release
+          # Fallback copy if executable is in root release
           find src-tauri/target/release -maxdepth 1 -type f -name "*.exe" -exec cp {} release-desktop/DanialSteel-PTW-v3.0.0-Portable.exe \; 2>/dev/null || true
 
           ls -la release-desktop/
 
-      - name: 📤 Upload Windows Desktop Artifacts
-        uses: actions/upload-artifact@v4
+      - name: 📢 Publish Windows Binaries Directly to GitHub Release
+        uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.event.inputs.create_release == 'true'
         with:
-          name: DanialSteel-PTW-Windows-Desktop-v3.0.0
-          path: release-desktop/*
-          retention-days: 30
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: "Danial Steel PTW & LOTO System v3.0.0 (Build #${{ github.run_number }})"
+          body: |
+            ### 🏭 سامانه جامع پرمیت کاری و قفل‌های ایمنی (PTW & LOTO) دانیال استیل
+            **نسخه ۳.۰.۰ - کامپایل خودکار با هر Push به گیت‌هاب**
+            
+            ---
+            
+            #### 📦 فایل‌های نصبی پیوست‌شده در این انتشار:
+            - 🖥️ **نرم‌افزار دسکتاپ ویندوز (Tauri 2):**
+              - `DanialSteel-PTW-v3.0.0-Setup.exe` (فایل نصب‌کننده استاندارد ویندوز)
+              - `DanialSteel-PTW-v3.0.0-Installer.msi` (بسته نصبی شبکه سازمانی MSI)
+            - 📱 **اپلیکیشن موبایل اندروید:**
+              - `DanialSteel-PTW-v3.0.0-Android.apk` (فایل نصب مستقیم اندروید)
+            
+            ---
+            
+            #### ✨ امکانات و مشخصات نسخه ۳.۰.۰:
+            - 🔐 **درگاه احراز هویت الزامی:** ورود با کد پرسنلی و کد ملی ۱۰ رقمی.
+            - 👆 **پشتیبانی از سنسور اثر انگشت:** ورود بیومتریک در دستگاه‌های اندروید.
+            - 👁️ **تشخیص چهره هوشمند:** احراز هویت از طریق دوربین وب‌کم در ویندوز.
+            - 👥 **مدیریت صاحبان امضا:** تفکیک اختیارات متقاضی و تاییدکننده نهایی HSE.
+            - ⚙️ **فناوری Tauri 2:** عملکرد سریع‌تر و حجم بهینه با حداقل مصرف منابع.
+          files: release-desktop/*
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   # =========================================================================
   # 2. BUILD ANDROID INSTALLER (Standalone APK)
@@ -113,10 +143,10 @@ jobs:
       - name: 🤖 Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: 🟢 Setup Node.js (v20)
+      - name: 🟢 Setup Node.js (v22 LTS)
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
 
       - name: 📦 Install Node Dependencies
@@ -152,7 +182,7 @@ jobs:
           chmod +x ./gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
 
-      - name: 📂 Prepare Android Artifacts
+      - name: 📂 Prepare Android Release Binaries
         run: |
           mkdir -p release-android
           
@@ -161,82 +191,13 @@ jobs:
           
           ls -la release-android/
 
-      - name: 📤 Upload Android APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: DanialSteel-PTW-Android-APK-v3.0.0
-          path: release-android/*
-          retention-days: 30
-
-  # =========================================================================
-  # 3. CREATE GITHUB RELEASE (On Push or Manual Trigger)
-  # =========================================================================
-  release:
-    name: 🚀 Publish GitHub Release & Checksums
-    needs: [build-desktop, build-android]
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.event.inputs.create_release == 'true'
-
-    steps:
-      - name: 📥 Download Desktop Artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: DanialSteel-PTW-Windows-Desktop-v3.0.0
-          path: release-all/desktop
-
-      - name: 📥 Download Android Artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: DanialSteel-PTW-Android-APK-v3.0.0
-          path: release-all/android
-
-      - name: 📊 Generate SHA-256 Checksums
-        run: |
-          cd release-all
-          find . -type f \( -name "*.exe" -o -name "*.msi" -o -name "*.apk" \) -exec sha256sum {} + > checksums.txt
-          cat checksums.txt
-
-      - name: 🏷️ Determine Release Tag
-        id: release_tag
-        run: |
-          echo "tag=v3.0.0-build-${{ github.run_number }}" >> $GITHUB_OUTPUT
-          echo "date=$(date +'%Y-%m-%d %H:%M')" >> $GITHUB_OUTPUT
-
-      - name: 📢 Create or Update GitHub Release
+      - name: 📢 Publish Android APK Directly to GitHub Release
         uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.event.inputs.create_release == 'true'
         with:
-          tag_name: ${{ steps.release_tag.outputs.tag }}
+          tag_name: ${{ env.RELEASE_TAG }}
           name: "Danial Steel PTW & LOTO System v3.0.0 (Build #${{ github.run_number }})"
-          body: |
-            ### 🏭 سامانه جامع پرمیت کاری و قفل‌های ایمنی (PTW & LOTO) دانیال استیل
-            **نسخه ۳.۰.۰ - کامپایل خودکار با هر Push به گیت‌هاب**
-            
-            ---
-            
-            #### 📦 بسته‌های نصب آماده دانلود:
-            - 🖥️ **نرم‌افزار دسکتاپ ویندوز (Tauri 2):**
-              - `DanialSteel-PTW-v3.0.0-Setup.exe` (فایل نصب‌کننده استاندارد ویندوز)
-              - `DanialSteel-PTW-v3.0.0-Installer.msi` (بسته نصبی شبکه سازمانی MSI)
-            - 📱 **اپلیکیشن موبایل اندروید:**
-              - `DanialSteel-PTW-v3.0.0-Android.apk` (فایل نصب مستقیم اندروید)
-            
-            ---
-            
-            #### ✨ تغییرات کلیدی نسخه ۳.۰.۰:
-            - 🔐 **درگاه امن ورود و کنترل دسترسی الزامی:** احراز هویت دوعاملی با کد پرسنلی و کد ملی ۱۰ رقمی.
-            - 👆 **پشتیبانی از سنسور اثر انگشت:** ورود و تایید بیومتریک برای موبایل و تبلت‌های کارگاهی.
-            - 👁️ **تشخیص چهره هوشمند:** تطبیق چهره با دوربین و وب‌کم در ویندوز.
-            - 👥 **مدیریت پایگاه داده صاحبان امضا:** تعریف اختیارات (متقاضی، صاحب امضا، تاییدکننده نهایی).
-            - ⚙️ **ارتقا به Tauri 2:** عملکرد سریع‌تر و بسته‌بندی سبک‌تر برای سیستم‌های کارخانه.
-            - 🔄 **سینک همزمان با دیتابیس SQL Server و شبکه داخلی.**
-            
-            ---
-            
-            *Compiled automatically on ${{ steps.release_tag.outputs.date }} UTC by GitHub Actions CI/CD.*
-          files: |
-            release-all/desktop/*
-            release-all/android/*
-            release-all/checksums.txt
+          files: release-android/*
           draft: false
           prerelease: false
         env:
