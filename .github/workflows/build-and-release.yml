@@ -57,6 +57,7 @@ jobs:
       - name: Ensure Desktop App Favicon & Icons
         shell: powershell
         run: |
+          node scripts/generate-icons.js
           if (-not (Test-Path "dist\favicon.ico")) {
             if (Test-Path "public\favicon.ico") {
               Copy-Item "public\favicon.ico" "dist\favicon.ico"
@@ -143,6 +144,7 @@ jobs:
 
       - name: Ensure Icons in Dist Directory
         run: |
+          node scripts/generate-icons.js || true
           node -e "
             const fs = require('fs');
             if (fs.existsSync('public/favicon.ico')) {
