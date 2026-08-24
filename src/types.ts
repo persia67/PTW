@@ -40,22 +40,31 @@ export interface PermitApproval {
 
 export type UserRole = 'APPLICANT' | 'PRODUCTION' | 'MAINTENANCE' | 'ELECTRICAL' | 'FOREMAN' | 'HSE' | 'MANAGER';
 
+export type UserPermissionType = 'REQUESTER' | 'APPROVER_SIGNATORY' | 'BOTH';
+
 export interface UserAccount {
   id: string;
   username: string;
   fullName: string;
   role: UserRole;
-  personnelCode: string;
+  personnelCode: string; // کد پرسنلی (e.g., DS-1008 or 1008)
+  nationalId: string;    // کد ملی ۱۰ رقمی (e.g., 0012345678)
+  permissionType: UserPermissionType; // نوع دسترسی: درخواست‌کننده، تاییدکننده و صاحب‌امضا، یا هر دو
+  isSignatory: boolean;  // آیا صاحب امضا و تاییدکننده مجاز است
+  canCreatePermit: boolean; // آیا مجاز به ثبت درخواست اولیه پرمیت است
   department: string;
   workstationName: string;
-  passwordHash: string; // Password required for authentication and signature signing
+  passwordHash: string; // کلمه عبور
   savedSignatureUrl?: string;
+  biometricRegistered?: boolean;
+  faceRegistered?: boolean;
 }
 
 export interface AuthSession {
   user: UserAccount;
   loginTime: string;
   windowsDomainUser: string;
+  authMethod: 'PASSWORD' | 'CREDENTIALS' | 'BIOMETRIC_FINGERPRINT' | 'FACE_RECOGNITION';
 }
 
 export type LotoStatus = 'NOT_REQUIRED' | 'LOCKED' | 'UNLOCKED';

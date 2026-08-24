@@ -6,8 +6,9 @@ import CameraCapture from './CameraCapture';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { formatJalali } from '../utils/dateUtils';
-import { PRESET_USERS, verifyUserCredentials } from '../hooks/useAuth';
+import { PRESET_USERS, verifyUserCredentials, findUserByCredentials } from '../hooks/useAuth';
 import { generateApprovalToken } from '../utils/n8nWebhook';
+import { getStoredUsers } from '../services/userService';
 
 interface PermitDetailsProps {
   permit: Permit;
@@ -33,8 +34,8 @@ export default function PermitDetails({
   // Signature Authentication Verification State
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authRole, setAuthRole] = useState<UserRole>('HSE');
-  const [authUsername, setAuthUsername] = useState('');
-  const [authPassword, setAuthPassword] = useState('');
+  const [authPersonnelCode, setAuthPersonnelCode] = useState('');
+  const [authNationalId, setAuthNationalId] = useState('');
   const [authError, setAuthError] = useState('');
   const [authenticatedSigner, setAuthenticatedSigner] = useState<UserAccount | null>(null);
 
@@ -121,27 +122,34 @@ export default function PermitDetails({
   const triggerRoleSignature = (role: UserRole) => {
     setAuthRole(role);
     setAuthError('');
-    setAuthPassword('');
-    // Preselect user matching role
-    const matchedUser = PRESET_USERS.find(u => {
+    const allUsers = getStoredUsers();
+    // Preselect user matching role with signatory permission
+    const matchedUser = allUsers.find(u => {
       if (role === 'PRODUCTION' || role === 'APPLICANT') {
-        return u.role === 'PRODUCTION' || u.role === 'MAINTENANCE' || u.role === 'ELECTRICAL';
+        return (u.role === 'PRODUCTION' || u.role === 'MAINTENANCE' || u.role === 'ELECTRICAL' || u.role === 'APPLICANT') && u.isSignatory;
       }
-      return u.role === role;
-    });
-    setAuthUsername(matchedUser ? matchedUser.username : '');
+      return u.role === role && u.isSignatory;
+    }) || allUsers[0];
+
+    setAuthPersonnelCode(matchedUser ? matchedUser.personnelCode : '');
+    setAuthNationalId(matchedUser ? matchedUser.nationalId : '');
     setShowAuthModal(true);
   };
 
   const handleVerifyPasswordAndSign = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!authPassword) {
-      setAuthError('لطفاً رمز عبور کاربر مسئول را وارد نمایید.');
+    if (!authPersonnelCode.trim() || !authNationalId.trim()) {
+      setAuthError('لطفاً کد پرسنلی و کد ملی ۱۰ رقمی مسئول را وارد نمایید.');
       return;
     }
-    const user = verifyUserCredentials(authUsername, authPassword);
+    const user = verifyUserCredentials(authPersonnelCode, authNationalId);
     if (!user) {
-      setAuthError('⛔ کلمه عبور وارد شده اشتباه است. امضا به جای سایر اشخاص یا بدون کلمه عبور غیرمجاز است.');
+      setAuthError('⛔ کد پرسنلی یا کد ملی وارد شده نامعتبر است. امضا فقط با هویت تایید شده امکان‌پذیر است.');
+      return;
+    }
+
+    if (!user.isSignatory) {
+      setAuthError(`کاربر «${user.fullName}» فاقد مجوز و حق امضای رسمی در سیستم است.`);
       return;
     }
 
@@ -1092,19 +1100,24 @@ export default function PermitDetails({
 
               <div className="space-y-1">
                 <label className="text-xs font-bold text-[var(--ink)] font-vazir block">
-                  انتخاب شخص مسئول ثبت امضا:
+                  انتخاب شخص صاحب امضا:
                 </label>
                 <select
-                  value={authUsername}
+                  value={authPersonnelCode}
                   onChange={(e) => {
-                    setAuthUsername(e.target.value);
+                    const selectedPCode = e.target.value;
+                    setAuthPersonnelCode(selectedPCode);
+                    const matched = getStoredUsers().find(u => u.personnelCode === selectedPCode);
+                    if (matched) {
+                      setAuthNationalId(matched.nationalId);
+                    }
                     setAuthError('');
                   }}
                   className="w-full p-2 bg-[var(--bg)] border border-[var(--border)] text-xs text-[var(--ink)] font-bold rounded outline-none focus:border-[var(--accent)]"
                 >
-                  {PRESET_USERS.map((user) => (
-                    <option key={user.id} value={user.username}>
-                      {user.fullName} - {user.department} ({user.personnelCode})
+                  {getStoredUsers().filter(u => u.isSignatory).map((user) => (
+                    <option key={user.id} value={user.personnelCode}>
+                      {user.fullName} - {user.department} (کد: {user.personnelCode})
                     </option>
                   ))}
                 </select>
@@ -1112,17 +1125,18 @@ export default function PermitDetails({
 
               <div className="space-y-1">
                 <label className="text-xs font-bold text-[var(--ink)] font-vazir flex items-center gap-1.5">
-                  <Key className="w-3.5 h-3.5 text-[var(--accent)]" /> کلمه عبور این اکانت جهت تایید هویت:
+                  <Key className="w-3.5 h-3.5 text-[var(--accent)]" /> کد ملی ۱۰ رقمی جهت تایید اصالت امضا:
                 </label>
                 <input
                   type="password"
-                  value={authPassword}
-                  onChange={(e) => setAuthPassword(e.target.value)}
-                  placeholder="رمز عبور اکانت انتخاب شده"
+                  value={authNationalId}
+                  onChange={(e) => setAuthNationalId(e.target.value)}
+                  placeholder="کد ملی ۱۰ رقمی صاحب امضا"
+                  maxLength={10}
                   className="w-full p-2.5 bg-[var(--bg)] border border-[var(--border)] text-xs text-white font-mono rounded outline-none focus:border-[var(--accent)]"
                 />
                 <p className="text-[0.65rem] text-[var(--ink-muted)] font-vazir">
-                  💡 رمز عبور اختصاصی: <code className="text-[var(--accent)] font-bold">{PRESET_USERS.find(u => u.username === authUsername)?.passwordHash}</code>
+                  💡 احراز هویت دوعاملی: کد پرسنلی <strong className="text-white">{authPersonnelCode}</strong> با کد ملی ۱۰ رقمی مطابقت داده می‌شود.
                 </p>
               </div>
 
@@ -1138,7 +1152,7 @@ export default function PermitDetails({
                   type="submit"
                   className="btn-primary px-5 py-2 text-xs font-bold cursor-pointer font-vazir flex items-center gap-1.5"
                 >
-                  <ShieldCheck className="w-4 h-4" /> تایید کلمه عبور و ورود به امضا
+                  <ShieldCheck className="w-4 h-4" /> تایید هویت و ثبت امضا
                 </button>
               </div>
             </form>

@@ -16,8 +16,22 @@ import DatabaseConfigModal from './components/DatabaseConfigModal';
 import NotificationToast from './components/NotificationToast';
 import NotificationCenterModal from './components/NotificationCenterModal';
 import LoginModal from './components/LoginModal';
+import UserManagerModal from './components/UserManagerModal';
 import { formatJalali, formatJalaliTime } from './utils/dateUtils';
-import { ShieldCheck, LayoutDashboard, Database, UserCheck, HardDrive, Server, Bell, Lock, User } from 'lucide-react';
+import { 
+  ShieldCheck, 
+  LayoutDashboard, 
+  Database, 
+  UserCheck, 
+  Bell, 
+  Lock, 
+  Users, 
+  LogOut,
+  Fingerprint,
+  ScanFace,
+  KeyRound,
+  CheckCircle2
+} from 'lucide-react';
 import { UserRole } from './types';
 
 type ViewState = 
@@ -27,7 +41,21 @@ type ViewState =
   | { type: 'VIEW'; id: string };
 
 export default function App() {
-  const { session, currentUser, userRole, loginAs, logout } = useAuth();
+  const { 
+    session, 
+    currentUser, 
+    userRole, 
+    isAuthenticated,
+    isSignatory,
+    canCreatePermit,
+    usersList,
+    loginWithCredentials, 
+    loginWithBiometrics, 
+    loginWithFaceRecognition, 
+    loginAs, 
+    logout,
+    updateUserList 
+  } = useAuth();
 
   const { 
     permits, 
@@ -68,6 +96,7 @@ export default function App() {
   const [showDbModal, setShowDbModal] = useState(false);
   const [showNotifModal, setShowNotifModal] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
+  const [showUserManagerModal, setShowUserManagerModal] = useState(false);
   const [now, setNow] = useState(new Date());
 
   React.useEffect(() => {
@@ -79,7 +108,31 @@ export default function App() {
     return (
       <div className="flex h-screen flex-col items-center justify-center gap-3 bg-[#0c0c0e] text-[#e2e2e6] font-mono text-sm">
         <div className="w-8 h-8 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin"></div>
-        <span>در حال بارگذاری سامانه PTW & LOTO...</span>
+        <span>در حال بارگذاری سامانه PTW & LOTO دانیال استیل...</span>
+      </div>
+    );
+  }
+
+  // MANDATORY AUTH GATE: If user is not authenticated yet, block main app and show Gate Login
+  if (!isAuthenticated || !currentUser) {
+    return (
+      <div dir="rtl" className="min-h-screen bg-[#0c0c0e] text-white flex flex-col font-sans selection:bg-[#ff4d00] selection:text-black">
+        <LoginModal
+          isGateMode={true}
+          usersList={usersList}
+          onLoginWithCredentials={loginWithCredentials}
+          onLoginWithBiometrics={loginWithBiometrics}
+          onLoginWithFace={loginWithFaceRecognition}
+          onOpenUserManager={() => setShowUserManagerModal(true)}
+        />
+
+        {showUserManagerModal && (
+          <UserManagerModal
+            usersList={usersList}
+            onSaveUsersList={updateUserList}
+            onClose={() => setShowUserManagerModal(false)}
+          />
+        )}
       </div>
     );
   }
@@ -134,7 +187,10 @@ export default function App() {
       <header className="px-4 md:px-8 py-3 bg-[var(--surface)] border-b border-[var(--border)] flex flex-col md:flex-row justify-between items-start md:items-center gap-4 print:hidden sticky top-0 z-40">
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-3">
-            <div className="font-syne text-lg bg-[var(--accent)] text-[var(--btn-accent-text)] px-3 py-1 font-extrabold tracking-tight rounded-xs cursor-pointer" onClick={() => setView({ type: 'DASHBOARD' })}>
+            <div 
+              className="font-syne text-lg bg-[var(--accent)] text-[var(--btn-accent-text)] px-3 py-1 font-extrabold tracking-tight rounded-xs cursor-pointer" 
+              onClick={() => setView({ type: 'DASHBOARD' })}
+            >
               PTW
             </div>
             <div className="font-mono text-[0.65rem] flex items-center gap-1.5 text-[var(--ink-muted)] font-bold">
@@ -145,15 +201,25 @@ export default function App() {
           <div className="hidden lg:block h-6 w-[1px] bg-[var(--border)]" />
           <div className="header-main-title hidden sm:block">
             <h1 className="text-sm md:text-base font-bold text-[var(--ink)] font-vazir">
-              سامانه هوشمند مدیریت پرمیت کاری و قفلهای ایمنی (LOTO)
+              سامانه جامع پرمیت کاری و قفل‌های ایمنی (PTW & LOTO) دانیال استیل
             </h1>
             <p className="font-mono text-[0.6rem] text-[var(--ink-muted)] uppercase tracking-wider">
-              Danial Steel Industrial Group • Technical Operation Terminal
+              Danial Steel Industrial Group • Biometric Authorized Access
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto justify-between md:justify-end">
+        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto justify-between md:justify-end">
+          {/* Authorized Personnel Database Manager Button */}
+          <button
+            onClick={() => setShowUserManagerModal(true)}
+            className="btn-outline px-2.5 py-1 text-[0.7rem] font-bold flex items-center gap-1.5 cursor-pointer rounded-sm"
+            title="مدیریت و بارگذاری لیست متقاضیان و صاحبان امضا"
+          >
+            <Users className="w-3.5 h-3.5 text-[#00ffaa]" />
+            <span className="hidden sm:inline">لیست صاحبان امضا ({usersList.length})</span>
+          </button>
+
           {/* Notification Bell Button */}
           <button
             onClick={() => setShowNotifModal(true)}
@@ -169,24 +235,38 @@ export default function App() {
           </button>
 
           {/* User Account & Security Auth Header Badge */}
-          <button
-            onClick={() => setShowLoginModal(true)}
-            className="flex items-center gap-1.5 bg-[var(--bg)] border border-[var(--border)] hover:border-[var(--accent)] px-2.5 py-1 rounded-sm cursor-pointer transition-colors"
-            title="تغییر حساب کاربری و احراز هویت دسکتاپ ویندوز"
-          >
-            <UserCheck className="w-3.5 h-3.5 text-[var(--accent)]" />
-            <div className="text-right">
-              <div className="text-[0.65rem] font-bold text-[var(--ink)] font-vazir flex items-center gap-1">
-                <span>{currentUser?.fullName || 'کاربر سیستم'}</span>
-                <span className="text-[0.55rem] font-mono bg-[var(--accent)]/20 text-[var(--accent)] px-1 rounded">
-                  {userRole}
-                </span>
+          <div className="flex items-center gap-1.5 bg-[var(--bg)] border border-[var(--border)] px-2.5 py-1 rounded-sm">
+            <button
+              onClick={() => setShowLoginModal(true)}
+              className="flex items-center gap-1.5 hover:text-[var(--accent)] cursor-pointer transition-colors"
+              title="تغییر حساب یا روش احراز هویت"
+            >
+              <UserCheck className="w-3.5 h-3.5 text-[var(--accent)]" />
+              <div className="text-right">
+                <div className="text-[0.65rem] font-bold text-[var(--ink)] font-vazir flex items-center gap-1">
+                  <span>{currentUser.fullName}</span>
+                  <span className={`text-[0.55rem] font-mono px-1 rounded ${
+                    isSignatory ? 'bg-emerald-500/20 text-emerald-400 font-bold' : 'bg-amber-500/20 text-amber-400'
+                  }`}>
+                    {isSignatory ? 'صاحب امضا' : 'متقاضی'}
+                  </span>
+                </div>
+                <div className="text-[0.55rem] font-mono text-[var(--ink-muted)] flex items-center gap-1">
+                  <span>کد: {currentUser.personnelCode}</span>
+                  <span>•</span>
+                  <span>کد ملی: {currentUser.nationalId}</span>
+                </div>
               </div>
-              <div className="text-[0.55rem] font-mono text-[var(--ink-muted)]">
-                {session?.windowsDomainUser || 'DANIAL-STEEL\\GUEST'}
-              </div>
-            </div>
-          </button>
+            </button>
+
+            <button
+              onClick={logout}
+              className="p-1 hover:bg-rose-500/20 text-rose-400 rounded cursor-pointer transition-colors mr-1"
+              title="خروج از حساب کاربری و قفل برنامه"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
+          </div>
 
           {/* Database / Network Sync Settings Button */}
           <button
@@ -195,7 +275,7 @@ export default function App() {
             title="تنظیمات اتصال به پایگاه داده SQL Server و درایو مشترک واحد ایمنی"
           >
             <Database className="w-3.5 h-3.5 text-[var(--accent)]" />
-            <span className="hidden sm:inline">تنظیمات شبکه/SQL</span>
+            <span className="hidden sm:inline">شبکه/SQL</span>
           </button>
 
           {view.type !== 'DASHBOARD' && (
@@ -278,22 +358,36 @@ export default function App() {
         />
       )}
 
-      {/* Windows Domain & Role Auth Modal */}
+      {/* Switch User / Re-auth Modal */}
       {showLoginModal && (
         <LoginModal
           currentUser={currentUser}
-          onLogin={loginAs}
+          usersList={usersList}
+          onLoginWithCredentials={loginWithCredentials}
+          onLoginWithBiometrics={loginWithBiometrics}
+          onLoginWithFace={loginWithFaceRecognition}
           onClose={() => setShowLoginModal(false)}
+          onOpenUserManager={() => {
+            setShowLoginModal(false);
+            setShowUserManagerModal(true);
+          }}
+        />
+      )}
+
+      {/* Authorized Personnel Database Manager Modal */}
+      {showUserManagerModal && (
+        <UserManagerModal
+          usersList={usersList}
+          onSaveUsersList={updateUserList}
+          onClose={() => setShowUserManagerModal(false)}
         />
       )}
 
       {/* Terminal Footer */}
       <footer className="px-6 py-2 bg-[var(--surface)] border-t border-[var(--border)] flex flex-wrap justify-between items-center font-mono text-[0.6rem] text-[var(--ink-muted)] print:hidden">
-        <div>PTW_TERMINAL_V2.0_SECURE_AUTH // DB_STABLE // MODE: {dbConfig.syncMode}</div>
-        <div>SERVER: {dbConfig.sqlServerHost || dbConfig.sharedDrivePath || 'LOCAL_STANDALONE'}</div>
+        <div>PTW_TERMINAL_V2.5_BIOMETRIC_GATE // SECURE_AUTH // MODE: {dbConfig.syncMode}</div>
+        <div>AUTHORIZED: {currentUser.fullName} [{currentUser.personnelCode}] • ROLE: {userRole}</div>
       </footer>
     </div>
   );
 }
-
-
