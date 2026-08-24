@@ -1,73 +1,49 @@
 {
-  "$schema": "https://raw.githubusercontent.com/tauri-apps/tauri/dev/crates/tauri-utils/tauri.conf.json",
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "DanialSteel_PTW",
+  "version": "3.0.0",
+  "identifier": "com.danialsteel.ptw",
   "build": {
     "beforeDevCommand": "npm run dev",
     "beforeBuildCommand": "npm run build",
-    "devPath": "http://localhost:3000",
-    "distDir": "../dist"
+    "devUrl": "http://localhost:3000",
+    "frontendDist": "../dist"
   },
-  "package": {
-    "productName": "DanialSteel_PTW",
-    "version": "2.4.0"
-  },
-  "tauri": {
-    "allowlist": {
-      "all": false,
-      "fs": {
-        "all": true,
-        "scope": ["$APPData/*", "$DESKTOP/*"]
-      },
-      "dialog": {
-        "all": true
-      },
-      "notification": {
-        "all": true
-      }
-    },
-    "bundle": {
-      "active": true,
-      "category": "Business",
-      "copyright": "Copyright (c) 2026 Danial Steel Industrial Group",
-      "deb": {
-        "depends": []
-      },
-      "externalBin": [],
-      "icon": [
-        "icons/32x32.png",
-        "icons/128x128.png",
-        "icons/128x128@2x.png",
-        "icons/icon.icns",
-        "icons/icon.ico"
-      ],
-      "identifier": "com.danialsteel.ptw",
-      "longDescription": "Danial Steel Industrial Group - Permit To Work (PTW) Desktop Application with LOTO and Multi-Role Digital Signature Authorization.",
-      "macOS": {
-        "frameworks": [],
-        "minimumSystemVersion": "10.13"
-      },
-      "resources": [],
-      "shortDescription": "Danial Steel PTW System",
-      "targets": ["msi", "nsis"],
-      "windows": {
-        "certificateThumbprint": null,
-        "digestAlgorithm": "sha256",
-        "timestampUrl": ""
-      }
-    },
-    "security": {
-      "csp": null
-    },
+  "app": {
     "windows": [
       {
-        "fullscreen": false,
+        "title": "سامانه پرمیت کارخانه دانیال استیل (Danial Steel PTW v3.0.0)",
+        "width": 1300,
         "height": 850,
         "resizable": true,
-        "title": "سامانه پرمیت کارخانه دانیال استیل (Danial Steel PTW v2.4.0)",
-        "width": 1300,
+        "fullscreen": false,
         "center": true,
         "decorations": true,
         "focus": true
       }
-    ]
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "category": "Business",
+    "copyright": "Copyright (c) 2026 Danial Steel Industrial Group",
+    "shortDescription": "Danial Steel PTW System",
+    "longDescription": "Danial Steel Industrial Group - Permit To Work (PTW) Desktop Application with LOTO and Multi-Role Digital Signature Authorization.",
+    "targets": ["nsis", "msi"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "certificateThumbprint": null,
+      "digestAlgorithm": "sha256",
+      "timestampUrl": ""
+    }
   }
 }

@@ -1,16 +1,16 @@
 [package]
 name = "danial-steel-ptw"
-version = "2.4.0"
+version = "3.0.0"
 description = "Danial Steel PTW System"
 authors = ["Danial Steel Industrial Group"]
 default-run = "danial-steel-ptw"
 edition = "2021"
 
 [build-dependencies]
-tauri-build = { version = "1.5", features = [] }
+tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "1.5", features = ["dialog-all", "fs-all", "notification-all", "shell-open"] }
+tauri = { version = "2", features = [] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 

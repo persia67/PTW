@@ -1,0 +1,243 @@
+name: Build Desktop & Android Installers (Tauri 2 & Capacitor)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  pull_request:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: 'Publish as GitHub Release'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  # =========================================================================
+  # 1. BUILD WINDOWS DESKTOP INSTALLERS (Tauri 2: NSIS Setup .exe & MSI)
+  # =========================================================================
+  build-desktop:
+    name: 🖥️ Build Windows Desktop Installer (Tauri 2)
+    runs-on: windows-latest
+
+    steps:
+      - name: 📥 Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: 🟢 Setup Node.js (v20)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: 🦀 Setup Rust Toolchain (Stable)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: ⚡ Rust Cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: 📦 Install Node Dependencies
+        run: npm install
+
+      - name: 🎨 Generate Windows RC Compliant Icons & Assets
+        run: node scripts/generate-icons.js
+
+      - name: 🏗️ Build Web Application Bundle
+        run: npm run build
+
+      - name: 🛠️ Install Tauri 2 CLI
+        run: npm install -g @tauri-apps/cli@next
+
+      - name: 🚀 Compile Tauri 2 Windows Desktop Bundle (NSIS & MSI)
+        run: |
+          npx @tauri-apps/cli build
+        env:
+          CI: true
+
+      - name: 📂 Prepare Desktop Artifacts
+        shell: bash
+        run: |
+          mkdir -p release-desktop
+          
+          # Find and copy NSIS setup .exe installer
+          find src-tauri/target/release/bundle/nsis -type f -name "*.exe" -exec cp {} release-desktop/DanialSteel-PTW-v3.0.0-Setup.exe \; 2>/dev/null || true
+          
+          # Find and copy MSI installer
+          find src-tauri/target/release/bundle/msi -type f -name "*.msi" -exec cp {} release-desktop/DanialSteel-PTW-v3.0.0-Installer.msi \; 2>/dev/null || true
+          
+          # Fallback copy if in general release
+          find src-tauri/target/release -maxdepth 1 -type f -name "*.exe" -exec cp {} release-desktop/DanialSteel-PTW-v3.0.0-Portable.exe \; 2>/dev/null || true
+
+          ls -la release-desktop/
+
+      - name: 📤 Upload Windows Desktop Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: DanialSteel-PTW-Windows-Desktop-v3.0.0
+          path: release-desktop/*
+          retention-days: 30
+
+  # =========================================================================
+  # 2. BUILD ANDROID INSTALLER (Standalone APK)
+  # =========================================================================
+  build-android:
+    name: 📱 Build Android Installer (APK)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: ☕ Setup Java Development Kit (JDK 17)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: 🤖 Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: 🟢 Setup Node.js (v20)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: 📦 Install Node Dependencies
+        run: npm install
+
+      - name: 🎨 Generate Application Icons
+        run: node scripts/generate-icons.js
+
+      - name: 🏗️ Build Web Application
+        run: npm run build
+
+      - name: 🔧 Initialize & Sync Capacitor Android Project
+        run: |
+          # Add android platform if not already added
+          npx cap add android || true
+          
+          # Sync web assets to android
+          npx cap sync android
+
+      - name: 🛡️ Configure Android Permissions (Camera, Biometrics, Network)
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if [ -f "$MANIFEST" ]; then
+            # Ensure Biometric, Camera, and Network permissions exist
+            if ! grep -q "android.permission.USE_BIOMETRIC" "$MANIFEST"; then
+              sed -i '/<\/manifest>/i \    <uses-permission android:name="android.permission.USE_BIOMETRIC" />\n    <uses-permission android:name="android.permission.USE_FINGERPRINT" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.INTERNET" />' "$MANIFEST"
+            fi
+          fi
+
+      - name: 🔨 Compile Android APK with Gradle
+        run: |
+          cd android
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: 📂 Prepare Android Artifacts
+        run: |
+          mkdir -p release-android
+          
+          # Find and copy generated APK
+          find android/app/build/outputs/apk/ -type f -name "*.apk" -exec cp {} release-android/DanialSteel-PTW-v3.0.0-Android.apk \; 2>/dev/null || true
+          
+          ls -la release-android/
+
+      - name: 📤 Upload Android APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DanialSteel-PTW-Android-APK-v3.0.0
+          path: release-android/*
+          retention-days: 30
+
+  # =========================================================================
+  # 3. CREATE GITHUB RELEASE (On Push or Manual Trigger)
+  # =========================================================================
+  release:
+    name: 🚀 Publish GitHub Release & Checksums
+    needs: [build-desktop, build-android]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.event.inputs.create_release == 'true'
+
+    steps:
+      - name: 📥 Download Desktop Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: DanialSteel-PTW-Windows-Desktop-v3.0.0
+          path: release-all/desktop
+
+      - name: 📥 Download Android Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: DanialSteel-PTW-Android-APK-v3.0.0
+          path: release-all/android
+
+      - name: 📊 Generate SHA-256 Checksums
+        run: |
+          cd release-all
+          find . -type f \( -name "*.exe" -o -name "*.msi" -o -name "*.apk" \) -exec sha256sum {} + > checksums.txt
+          cat checksums.txt
+
+      - name: 🏷️ Determine Release Tag
+        id: release_tag
+        run: |
+          echo "tag=v3.0.0-build-${{ github.run_number }}" >> $GITHUB_OUTPUT
+          echo "date=$(date +'%Y-%m-%d %H:%M')" >> $GITHUB_OUTPUT
+
+      - name: 📢 Create or Update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.release_tag.outputs.tag }}
+          name: "Danial Steel PTW & LOTO System v3.0.0 (Build #${{ github.run_number }})"
+          body: |
+            ### 🏭 سامانه جامع پرمیت کاری و قفل‌های ایمنی (PTW & LOTO) دانیال استیل
+            **نسخه ۳.۰.۰ - کامپایل خودکار با هر Push به گیت‌هاب**
+            
+            ---
+            
+            #### 📦 بسته‌های نصب آماده دانلود:
+            - 🖥️ **نرم‌افزار دسکتاپ ویندوز (Tauri 2):**
+              - `DanialSteel-PTW-v3.0.0-Setup.exe` (فایل نصب‌کننده استاندارد ویندوز)
+              - `DanialSteel-PTW-v3.0.0-Installer.msi` (بسته نصبی شبکه سازمانی MSI)
+            - 📱 **اپلیکیشن موبایل اندروید:**
+              - `DanialSteel-PTW-v3.0.0-Android.apk` (فایل نصب مستقیم اندروید)
+            
+            ---
+            
+            #### ✨ تغییرات کلیدی نسخه ۳.۰.۰:
+            - 🔐 **درگاه امن ورود و کنترل دسترسی الزامی:** احراز هویت دوعاملی با کد پرسنلی و کد ملی ۱۰ رقمی.
+            - 👆 **پشتیبانی از سنسور اثر انگشت:** ورود و تایید بیومتریک برای موبایل و تبلت‌های کارگاهی.
+            - 👁️ **تشخیص چهره هوشمند:** تطبیق چهره با دوربین و وب‌کم در ویندوز.
+            - 👥 **مدیریت پایگاه داده صاحبان امضا:** تعریف اختیارات (متقاضی، صاحب امضا، تاییدکننده نهایی).
+            - ⚙️ **ارتقا به Tauri 2:** عملکرد سریع‌تر و بسته‌بندی سبک‌تر برای سیستم‌های کارخانه.
+            - 🔄 **سینک همزمان با دیتابیس SQL Server و شبکه داخلی.**
+            
+            ---
+            
+            *Compiled automatically on ${{ steps.release_tag.outputs.date }} UTC by GitHub Actions CI/CD.*
+          files: |
+            release-all/desktop/*
+            release-all/android/*
+            release-all/checksums.txt
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
