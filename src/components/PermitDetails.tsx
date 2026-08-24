@@ -1,8 +1,9 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Permit, PermitStatus, UserRole, UserAccount, PermitApproval } from '../types';
-import { ArrowRight, Printer, Download, Lock, Unlock, CheckCircle, Clock, XCircle, Archive, Camera, AlertTriangle, PhoneCall, ShieldCheck, Check, Key, User, Share2, ExternalLink, Copy, ThumbsUp, ThumbsDown, FileText, Send } from 'lucide-react';
+import { ArrowRight, Printer, Download, Lock, Unlock, CheckCircle, Clock, XCircle, Archive, Camera, AlertTriangle, PhoneCall, ShieldCheck, Check, Key, User, Share2, ExternalLink, Copy, ThumbsUp, ThumbsDown, FileText, Send, Calendar, RefreshCw } from 'lucide-react';
 import SignaturePad from './SignaturePad';
 import CameraCapture from './CameraCapture';
+import PermitClosureModal from './PermitClosureModal';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { formatJalali } from '../utils/dateUtils';
@@ -45,6 +46,31 @@ export default function PermitDetails({
   const [workflowComment, setWorkflowComment] = useState('');
   const [showN8nLinksModal, setShowN8nLinksModal] = useState(false);
   const [copiedLinkType, setCopiedLinkType] = useState<string | null>(null);
+
+  // Permit Closure & Handover Modal States
+  const [showClosureModal, setShowClosureModal] = useState(false);
+  const [closureInitialReason, setClosureInitialReason] = useState<'COMPLETED' | 'EXPIRED' | 'UNFINISHED_CANCELLED' | 'WEATHER_TECHNICAL'>('COMPLETED');
+
+  // Real-time Expiration Evaluation
+  const effectiveEnd = permit.extendedUntil ? new Date(permit.extendedUntil) : new Date(permit.endTime);
+  const isTimeExpired = new Date() > effectiveEnd;
+  const isPermitActiveOrExtended = permit.status === 'ACTIVE' || permit.status === 'EXTENDED' || permit.status === 'approved';
+  const isOverdue = isPermitActiveOrExtended && isTimeExpired;
+
+  // Calculate remaining or overdue duration
+  const getTimeDiffText = () => {
+    const diffMs = effectiveEnd.getTime() - Date.now();
+    const isPast = diffMs < 0;
+    const absDiffMinutes = Math.floor(Math.abs(diffMs) / (1000 * 60));
+    const hours = Math.floor(absDiffMinutes / 60);
+    const mins = absDiffMinutes % 60;
+
+    if (isPast) {
+      return `${hours > 0 ? `${hours} ساعت و ` : ''}${mins} دقیقه پیش به پایان رسیده است`;
+    } else {
+      return `${hours > 0 ? `${hours} ساعت و ` : ''}${mins} دقیقه باقی‌مانده`;
+    }
+  };
 
   const printRef = useRef<HTMLDivElement>(null);
 
@@ -208,6 +234,61 @@ export default function PermitDetails({
     }
   };
 
+  const handleOpenClosureModal = (reason: 'COMPLETED' | 'EXPIRED' | 'UNFINISHED_CANCELLED' | 'WEATHER_TECHNICAL' = 'COMPLETED') => {
+    setClosureInitialReason(reason);
+    setShowClosureModal(true);
+  };
+
+  const handleConfirmClosure = (closureData: {
+    closureReason: string;
+    closureNotes: string;
+    closureHousekeepingChecked: boolean;
+    closureToolsRemoved: boolean;
+    closureLotoRemoved: boolean;
+    closureApplicantSignature?: string;
+    closureApplicantSignedBy?: string;
+    closureForemanSignature?: string;
+    closureForemanSignedBy?: string;
+    closureHseSignature?: string;
+    closureHseSignedBy?: string;
+    status: 'CLOSED' | 'EXPIRED';
+    lotoStatus?: 'UNLOCKED' | 'NOT_REQUIRED';
+  }) => {
+    setShowClosureModal(false);
+    const nowIso = new Date().toISOString();
+
+    const updates: Partial<Permit> = {
+      status: closureData.status,
+      closedAt: nowIso,
+      closedBy: `کاربر (${userRole})`,
+      closureReason: closureData.closureReason,
+      closureNotes: closureData.closureNotes,
+      closureHousekeepingChecked: closureData.closureHousekeepingChecked,
+      closureToolsRemoved: closureData.closureToolsRemoved,
+      closureLotoRemoved: closureData.closureLotoRemoved,
+      closureApplicantSignature: closureData.closureApplicantSignature,
+      closureApplicantSignedAt: nowIso,
+      closureApplicantSignedBy: closureData.closureApplicantSignedBy,
+      closureForemanSignature: closureData.closureForemanSignature,
+      closureForemanSignedAt: nowIso,
+      closureForemanSignedBy: closureData.closureForemanSignedBy,
+      closureHseSignature: closureData.closureHseSignature,
+      closureHseSignedAt: nowIso,
+      closureHseSignedBy: closureData.closureHseSignedBy,
+    };
+
+    if (permit.loto?.required && closureData.lotoStatus) {
+      updates.loto = {
+        ...permit.loto,
+        status: closureData.lotoStatus,
+        removedBy: closureData.closureHseSignedBy || closureData.closureApplicantSignedBy || 'مسئول ایمنی',
+        removedAt: nowIso
+      };
+    }
+
+    onUpdate(permit.id, updates);
+  };
+
   const handleCameraCapture = (dataUrl: string) => {
     setShowCameraModal(false);
     const newAttachments = [...(permit.attachments || []), dataUrl];
@@ -334,28 +415,56 @@ export default function PermitDetails({
           </div>
           
           <div className="flex flex-wrap gap-2.5">
+            {/* Direct Permit Closure Action */}
+            {permit.status !== 'CLOSED' && permit.status !== 'CANCELLED' && (
+              <button
+                onClick={() => handleOpenClosureModal(isTimeExpired ? 'EXPIRED' : 'COMPLETED')}
+                className="bg-amber-500 hover:bg-amber-400 text-black font-black flex items-center gap-2 px-4 py-2.5 text-xs cursor-pointer rounded-md shadow-md transition-colors"
+                title="بستن رسمی پرمیت به دلیل اتمام کار، انقضای مهلت یا توقف عملیات"
+              >
+                <ShieldCheck className="w-4 h-4" />
+                <span>بستن پرمیت (اتمام کار / مهلت)</span>
+              </button>
+            )}
+
+            {/* Extend Permit Validity Action */}
+            {permit.status !== 'CLOSED' && permit.status !== 'CANCELLED' && (
+              <button
+                onClick={handleExtend}
+                className="bg-sky-500/20 border border-sky-500 text-sky-300 hover:bg-sky-500 hover:text-black font-bold flex items-center gap-2 px-4 py-2.5 text-xs cursor-pointer rounded-md transition-colors"
+                title="تمدید مدت زمان اعتبار مجوز کار"
+              >
+                <Clock className="w-4 h-4" />
+                <span>تمدید مهلت اعتبار</span>
+              </button>
+            )}
+
             {/* Direct Workflow Approve & Reject Actions */}
-            <button
-              onClick={() => {
-                setWorkflowAction('approve');
-                setShowWorkflowModal(true);
-              }}
-              className="bg-emerald-500 hover:bg-emerald-400 text-black font-black flex items-center gap-2 px-4 py-2.5 text-xs cursor-pointer rounded-md shadow-md transition-colors"
-            >
-              <ThumbsUp className="w-4 h-4" />
-              <span>تایید و ارسال به مرحله بعد</span>
-            </button>
-            
-            <button
-              onClick={() => {
-                setWorkflowAction('reject');
-                setShowWorkflowModal(true);
-              }}
-              className="bg-rose-500/20 border border-rose-500 text-rose-300 hover:bg-rose-500 hover:text-black font-bold flex items-center gap-2 px-4 py-2.5 text-xs cursor-pointer rounded-md transition-colors"
-            >
-              <ThumbsDown className="w-4 h-4" />
-              <span>رد درخواست پرمیت</span>
-            </button>
+            {permit.status !== 'CLOSED' && permit.status !== 'CANCELLED' && (
+              <>
+                <button
+                  onClick={() => {
+                    setWorkflowAction('approve');
+                    setShowWorkflowModal(true);
+                  }}
+                  className="bg-emerald-500 hover:bg-emerald-400 text-black font-black flex items-center gap-2 px-4 py-2.5 text-xs cursor-pointer rounded-md shadow-md transition-colors"
+                >
+                  <ThumbsUp className="w-4 h-4" />
+                  <span>تایید و ارسال به مرحله بعد</span>
+                </button>
+                
+                <button
+                  onClick={() => {
+                    setWorkflowAction('reject');
+                    setShowWorkflowModal(true);
+                  }}
+                  className="bg-rose-500/20 border border-rose-500 text-rose-300 hover:bg-rose-500 hover:text-black font-bold flex items-center gap-2 px-4 py-2.5 text-xs cursor-pointer rounded-md transition-colors"
+                >
+                  <ThumbsDown className="w-4 h-4" />
+                  <span>رد درخواست پرمیت</span>
+                </button>
+              </>
+            )}
 
             <button onClick={() => setShowCameraModal(true)} className="btn-outline flex items-center gap-2 px-4 py-2.5 text-xs cursor-pointer rounded-md">
               <Camera className="w-4 h-4 text-sky-400" /> عکس‌برداری
@@ -372,6 +481,84 @@ export default function PermitDetails({
             </button>
           </div>
         </div>
+
+        {/* Real-time Expiration / Overdue Alert Banner */}
+        {isOverdue && (
+          <div className="mt-5 p-4 bg-rose-500/15 border-2 border-rose-500 rounded-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-rose-200">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-rose-500 text-black font-bold rounded">
+                <AlertTriangle className="w-6 h-6 animate-bounce" />
+              </div>
+              <div>
+                <div className="text-sm font-black text-rose-300 font-vazir">
+                  ⚠️ مهلت پرمیت صادر شده به پایان رسیده است! ({getTimeDiffText()})
+                </div>
+                <div className="text-xs text-white/80 mt-0.5 font-vazir">
+                  مهلت زمانی مقرر به پایان رسیده است. طبق آیین‌نامه ایمنی واحد HSE، ادامه کار غیرمجاز است و پرمیت باید مختومه شده یا بلافاصله تمدید گردد.
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 w-full md:w-auto">
+              <button
+                onClick={() => handleOpenClosureModal('EXPIRED')}
+                className="flex-1 md:flex-none px-4 py-2 bg-rose-500 hover:bg-rose-400 text-black text-xs font-black rounded cursor-pointer transition-colors flex items-center justify-center gap-1.5"
+              >
+                <ShieldCheck className="w-4 h-4" />
+                <span>بستن به دلیل انقضای مهلت</span>
+              </button>
+              <button
+                onClick={handleExtend}
+                className="flex-1 md:flex-none px-4 py-2 bg-sky-500 hover:bg-sky-400 text-black text-xs font-bold rounded cursor-pointer transition-colors flex items-center justify-center gap-1.5"
+              >
+                <Clock className="w-4 h-4" />
+                <span>تمدید اعتبار زمانی</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Active Validity Time Remaining Badge */}
+        {isPermitActiveOrExtended && !isTimeExpired && (
+          <div className="mt-5 p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-md flex items-center justify-between text-xs text-emerald-300">
+            <div className="flex items-center gap-2">
+              <Clock className="w-4 h-4 text-emerald-400" />
+              <span>مهلت اعتبار زمانی فعال پرمیت: <strong className="text-white font-mono">{getTimeDiffText()}</strong> (پایان اعتبار: {formatDate(permit.extendedUntil || permit.endTime)})</span>
+            </div>
+            <button
+              onClick={handleExtend}
+              className="text-[0.65rem] text-sky-300 hover:text-sky-200 underline cursor-pointer"
+            >
+              + نیاز به تمدید ساعت کار
+            </button>
+          </div>
+        )}
+
+        {/* Closed Permit Summary Notice */}
+        {permit.status === 'CLOSED' && (
+          <div className="mt-5 p-4 bg-emerald-500/10 border-2 border-emerald-500 rounded-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-emerald-200">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-emerald-500 text-black font-bold rounded">
+                <CheckCircle className="w-6 h-6" />
+              </div>
+              <div>
+                <div className="text-sm font-black text-emerald-300 font-vazir">
+                  ✓ این مجوز کار با موفقیت خاتمه یافته و رسماً بسته شده است (CLOSED)
+                </div>
+                <div className="text-xs text-white/80 mt-0.5 font-vazir">
+                  علت بستن: <strong>{permit.closureReason || 'اتمام کامل کار و تحویل سایت'}</strong> | تاریخ بستن: {formatDate(permit.closedAt)}
+                  {permit.closureNotes ? ` | توضیحات: ${permit.closureNotes}` : ''}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 font-mono text-xs bg-black/40 px-3 py-1.5 rounded border border-emerald-500/30">
+              <span>نظافت: {permit.closureHousekeepingChecked ? '✓ تایید' : '---'}</span>
+              <span>•</span>
+              <span>ابزار: {permit.closureToolsRemoved ? '✓ جمع‌آوری' : '---'}</span>
+              <span>•</span>
+              <span>LOTO: {permit.closureLotoRemoved ? '✓ بازگشایی' : '---'}</span>
+            </div>
+          </div>
+        )}
 
         {/* Multi-Role Signature Quick Action Panel */}
         <div className="mt-6 pt-5 border-t border-white/10 print:hidden">
@@ -794,6 +981,94 @@ export default function PermitDetails({
           </div>
         </div>
 
+        {/* Section 7: بستن و اختتام مجوز کار (پایان کار، نظافت و تحویل و تحول) */}
+        <div className="border border-black mb-3 mt-3">
+          <div className="bg-gray-200 p-1 font-bold border-b border-black text-right flex items-center justify-between">
+            <span>۷. بستن و اختتام مجوز کار (تحویل، نظافت و ایمن‌سازی محیط و تجهیز):</span>
+            <span className="font-mono text-[10px]">
+              وضعیت: {permit.status === 'CLOSED' ? 'بسته شد (CLOSED) ☒' : (permit.status === 'EXPIRED' ? 'منقضی شده (EXPIRED) ☒' : 'جاری / در دست اقدام ☐')}
+            </span>
+          </div>
+
+          <div className="p-2 border-b border-black text-[11px] grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div>
+              <strong>علت اختتام:</strong> {permit.closureReason || (permit.status === 'CLOSED' ? 'اتمام کار' : (isTimeExpired ? 'انقضای مهلت' : 'در دست اقدام'))}
+            </div>
+            <div>
+              <strong>نظافت و پاکسازی محیط:</strong> {permit.closureHousekeepingChecked ? 'بله ☒' : '---'}
+            </div>
+            <div>
+              <strong>جمع‌آوری ابزارآلات:</strong> {permit.closureToolsRemoved ? 'بله ☒' : '---'}
+            </div>
+            <div>
+              <strong>بازگشایی قفل LOTO:</strong> {permit.closureLotoRemoved ? 'بله ☒' : (permit.loto?.required ? 'خیر ☐' : 'عدم نیاز')}
+            </div>
+          </div>
+
+          {permit.closureNotes && (
+            <div className="p-2 border-b border-black text-[10px] bg-gray-50">
+              <strong>توضیحات و گزارش تحویل:</strong> {permit.closureNotes}
+            </div>
+          )}
+
+          {/* 3 Closure Signatures */}
+          <div className="p-2 grid grid-cols-3 gap-3 text-center text-[10px] bg-gray-50">
+            {/* 1. Applicant Handover */}
+            <div className="border-r border-gray-300 pr-1 flex flex-col justify-between h-24">
+              <div>
+                <div className="font-bold text-[#ff4d00]">تحویل‌دهنده (سرپرست متقاضی)</div>
+                <div className="text-gray-600">{permit.closureApplicantSignedBy || permit.requestedBy || 'سرپرست متقاضی'}</div>
+              </div>
+              <div className="border-t border-dashed border-gray-300 pt-0.5">
+                {permit.closureApplicantSignature ? (
+                  <div className="flex flex-col items-center">
+                    <img src={permit.closureApplicantSignature} alt="امضای تحویل متقاضی" className="h-8 object-contain" />
+                    <span className="text-[8px] font-mono text-gray-500">{formatDate(permit.closureApplicantSignedAt || permit.closedAt)}</span>
+                  </div>
+                ) : (
+                  <div className="text-gray-400 font-bold py-1">امضا در زمان اختتام</div>
+                )}
+              </div>
+            </div>
+
+            {/* 2. Shift Foreman Receiver */}
+            <div className="border-r border-gray-300 pr-1 flex flex-col justify-between h-24">
+              <div>
+                <div className="font-bold text-amber-700">تحویل‌گیرنده (مسئول شیفت)</div>
+                <div className="text-gray-600">{permit.closureForemanSignedBy || permit.issuedBy || 'مسئول شیفت بهره‌برداری'}</div>
+              </div>
+              <div className="border-t border-dashed border-gray-300 pt-0.5">
+                {permit.closureForemanSignature ? (
+                  <div className="flex flex-col items-center">
+                    <img src={permit.closureForemanSignature} alt="امضای تحویل شیفت" className="h-8 object-contain" />
+                    <span className="text-[8px] font-mono text-gray-500">{formatDate(permit.closureForemanSignedAt || permit.closedAt)}</span>
+                  </div>
+                ) : (
+                  <div className="text-gray-400 font-bold py-1">امضا در زمان اختتام</div>
+                )}
+              </div>
+            </div>
+
+            {/* 3. HSE Final Signoff */}
+            <div className="flex flex-col justify-between h-24">
+              <div>
+                <div className="font-bold text-emerald-700">تایید نهایی و بایگانی (HSE)</div>
+                <div className="text-gray-600">{permit.closureHseSignedBy || permit.hseApprovedBy || 'کارشناس HSE'}</div>
+              </div>
+              <div className="border-t border-dashed border-gray-300 pt-0.5">
+                {permit.closureHseSignature ? (
+                  <div className="flex flex-col items-center">
+                    <img src={permit.closureHseSignature} alt="امضای بستن HSE" className="h-8 object-contain" />
+                    <span className="text-[8px] font-mono text-gray-500">{formatDate(permit.closureHseSignedAt || permit.closedAt)}</span>
+                  </div>
+                ) : (
+                  <div className="text-gray-400 font-bold py-1">امضا در زمان اختتام</div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* Cancelation stamp */}
         {permit.status === 'CANCELLED' && (
           <div className="mt-4 border-2 border-red-600 bg-red-50 p-3 text-red-900 font-bold text-center rotate-[-1deg]">
@@ -1176,6 +1451,16 @@ export default function PermitDetails({
         <CameraCapture
           onCapture={handleCameraCapture}
           onCancel={() => setShowCameraModal(false)}
+        />
+      )}
+
+      {showClosureModal && (
+        <PermitClosureModal
+          permit={permit}
+          userRole={userRole}
+          initialReason={closureInitialReason}
+          onClose={() => setShowClosureModal(false)}
+          onConfirmClosure={handleConfirmClosure}
         />
       )}
     </div>

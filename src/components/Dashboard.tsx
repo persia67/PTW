@@ -99,10 +99,16 @@ export default function Dashboard({
   const stage3Count = permits.filter(p => getPermitStage(p) === 3).length;
   const stage4Count = permits.filter(p => getPermitStage(p) === 4).length;
 
-  const activeCount = permits.filter(p => p.status === 'ACTIVE' || p.status === 'EXTENDED').length;
+  const activeCount = permits.filter(p => p.status === 'ACTIVE' || p.status === 'EXTENDED' || p.status === 'approved').length;
   const closedCount = permits.filter(p => p.status === 'CLOSED' || p.status === 'CANCELLED').length;
-  const pendingCount = permits.filter(p => p.status === 'PENDING' || p.status === 'DRAFT').length;
+  const pendingCount = permits.filter(p => p.status === 'PENDING' || p.status === 'DRAFT' || p.status === 'pending_supervisor' || p.status === 'pending_hse' || p.status === 'pending_area_owner').length;
   const lotoActiveCount = permits.filter(p => p.loto.required && p.loto.status === 'LOCKED').length;
+  const expiredCount = permits.filter(p => {
+    if (p.status === 'CLOSED' || p.status === 'CANCELLED') return false;
+    if (p.status === 'EXPIRED' || p.status === 'expired') return true;
+    const end = p.extendedUntil ? new Date(p.extendedUntil) : new Date(p.endTime);
+    return new Date() > end;
+  }).length;
 
   const padNum = (num: number) => num < 10 ? `0${num}` : `${num}`;
 
@@ -398,7 +404,7 @@ export default function Dashboard({
         {/* Content Section: METRIC ROW, SEARCH BAR, TABLE */}
         <section className="lg:col-span-9 flex flex-col gap-6 order-1 lg:order-2">
           {/* Metric Row */}
-          <div className="metric-row">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
             <div className="metric-item">
               <span className="metric-title">کل پرمیت‌ها</span>
               <span className="metric-value">{padNum(permits.length)}</span>
@@ -408,10 +414,14 @@ export default function Dashboard({
               <span className="metric-value" style={{ color: 'var(--success)' }}>{padNum(activeCount)}</span>
             </div>
             <div className="metric-item">
+              <span className="metric-title">منقضی / نیازمند بستن</span>
+              <span className="metric-value" style={{ color: expiredCount > 0 ? '#ff3366' : 'var(--ink-muted)' }}>{padNum(expiredCount)}</span>
+            </div>
+            <div className="metric-item">
               <span className="metric-title">قفل LOTO فعال</span>
               <span className="metric-value" style={{ color: 'var(--danger)' }}>{padNum(lotoActiveCount)}</span>
             </div>
-            <div className="metric-item">
+            <div className="metric-item col-span-2 sm:col-span-1">
               <span className="metric-title">در انتظار بررسی</span>
               <span className="metric-value" style={{ color: 'var(--warning)' }}>{padNum(pendingCount)}</span>
             </div>
@@ -513,9 +523,23 @@ export default function Dashboard({
                             )}
                           </td>
                           <td className="p-3.5">
-                            <span className={`pill ${statusInfo.color}`}>
-                              {statusInfo.label}
-                            </span>
+                            {(() => {
+                              const isClosed = permit.status === 'CLOSED' || permit.status === 'CANCELLED';
+                              const end = permit.extendedUntil ? new Date(permit.extendedUntil) : new Date(permit.endTime);
+                              const isOverdue = !isClosed && (new Date() > end || permit.status === 'EXPIRED' || permit.status === 'expired');
+                              return (
+                                <div className="flex flex-col gap-1 items-start">
+                                  <span className={`pill ${statusInfo.color}`}>
+                                    {statusInfo.label}
+                                  </span>
+                                  {isOverdue && (
+                                    <span className="inline-flex items-center gap-1 text-[0.6rem] font-bold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/40 animate-pulse">
+                                      ⚠️ منقضی (بستن)
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })()}
                           </td>
                           <td className="p-3.5 text-[var(--ink-muted)] font-vazir text-xs dir-rtl text-right font-medium">
                             {formatJalali(permit.createdAt, { includeTime: true })}

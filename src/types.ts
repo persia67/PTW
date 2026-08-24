@@ -185,6 +185,24 @@ export interface Permit {
   endTime: string; // ISO String
   extendedUntil?: string; // ISO String
 
+  // Permit Closure & Expiration Lifecycle (بستن و اختتام پرمیت)
+  closureReason?: 'COMPLETED' | 'EXPIRED' | 'UNFINISHED_CANCELLED' | 'WEATHER_TECHNICAL' | string;
+  closureNotes?: string;
+  closedAt?: string;
+  closedBy?: string;
+  closureHousekeepingChecked?: boolean; // نظافت و پاکسازی محل کار
+  closureToolsRemoved?: boolean; // جمع‌آوری ابزارآلات و تجهیزات
+  closureLotoRemoved?: boolean; // بازگشایی و خروج قفل‌ها و تگ‌های LOTO
+  closureApplicantSignature?: string; // امضای سرپرست متقاضی در مرحله تحویل
+  closureApplicantSignedAt?: string;
+  closureApplicantSignedBy?: string;
+  closureForemanSignature?: string; // امضای مسئول شیفت در مرحله تحویل
+  closureForemanSignedAt?: string;
+  closureForemanSignedBy?: string;
+  closureHseSignature?: string; // امضای واحد HSE جهت بستن قطعی پرمیت
+  closureHseSignedAt?: string;
+  closureHseSignedBy?: string;
+
   status: PermitStatus;
   
   createdAt: string;
