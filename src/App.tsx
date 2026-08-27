@@ -30,15 +30,19 @@ import {
   Fingerprint,
   ScanFace,
   KeyRound,
-  CheckCircle2
+  CheckCircle2,
+  Server,
+  Radio
 } from 'lucide-react';
 import { UserRole } from './types';
+import FleetManagerApp from './fleet/FleetManagerApp';
 
 type ViewState = 
   | { type: 'DASHBOARD' }
   | { type: 'CREATE' }
   | { type: 'EDIT'; id: string }
-  | { type: 'VIEW'; id: string };
+  | { type: 'VIEW'; id: string }
+  | { type: 'FLEET_MANAGER' };
 
 export default function App() {
   const { 
@@ -278,6 +282,17 @@ export default function App() {
             <span className="hidden sm:inline">شبکه/SQL</span>
           </button>
 
+          {/* Central Fleet Manager System Switcher Button */}
+          <button
+            onClick={() => setView({ type: 'FLEET_MANAGER' })}
+            className="px-2.5 py-1 bg-[#ff4d00]/20 hover:bg-[#ff4d00]/30 border border-[#ff4d00]/50 text-[#ff4d00] text-[0.7rem] font-black rounded-sm cursor-pointer transition-all flex items-center gap-1.5 shadow-sm shadow-[#ff4d00]/10"
+            title="ورود به سامانه مرکزی مدیریت سایر نرم‌افزارهای پرمیت و ارسال آپدیت‌ها"
+          >
+            <Server className="w-3.5 h-3.5 text-[#ff4d00]" />
+            <span className="hidden md:inline">مدیریت ناوگان نرم‌افزارها (Fleet Manager)</span>
+            <span className="md:hidden">مدیریت نرم‌افزارها</span>
+          </button>
+
           {view.type !== 'DASHBOARD' && (
             <button
               onClick={() => setView({ type: 'DASHBOARD' })}
@@ -328,6 +343,13 @@ export default function App() {
             onApproveWorkflow={approvePermitWorkflow}
             onRejectWorkflow={rejectPermitWorkflow}
             onBack={() => setView({ type: 'DASHBOARD' })}
+          />
+        )}
+
+        {view.type === 'FLEET_MANAGER' && (
+          <FleetManagerApp
+            onSwitchToPtwClient={() => setView({ type: 'DASHBOARD' })}
+            permits={permits}
           />
         )}
       </main>
