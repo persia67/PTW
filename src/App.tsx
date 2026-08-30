@@ -17,6 +17,7 @@ import NotificationToast from './components/NotificationToast';
 import NotificationCenterModal from './components/NotificationCenterModal';
 import LoginModal from './components/LoginModal';
 import UserManagerModal from './components/UserManagerModal';
+import DeveloperAuthModal from './components/DeveloperAuthModal';
 import { formatJalali, formatJalaliTime } from './utils/dateUtils';
 import { 
   ShieldCheck, 
@@ -32,7 +33,8 @@ import {
   KeyRound,
   CheckCircle2,
   Server,
-  Radio
+  Radio,
+  Code
 } from 'lucide-react';
 import { UserRole } from './types';
 import FleetManagerApp from './fleet/FleetManagerApp';
@@ -52,6 +54,7 @@ export default function App() {
     isAuthenticated,
     isSignatory,
     canCreatePermit,
+    isDeveloper,
     usersList,
     loginWithCredentials, 
     loginWithBiometrics, 
@@ -101,6 +104,8 @@ export default function App() {
   const [showNotifModal, setShowNotifModal] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showUserManagerModal, setShowUserManagerModal] = useState(false);
+  const [showDeveloperModal, setShowDeveloperModal] = useState(false);
+  const [developerAccessGranted, setDeveloperAccessGranted] = useState(false);
   const [now, setNow] = useState(new Date());
 
   React.useEffect(() => {
@@ -150,7 +155,17 @@ export default function App() {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
-    notify(newId, data.title || 'پرمیت جدید', 'INFO', 'درخواست پیش‌نویس جدید پرمیت کاری در سامانه ایجاد شد.');
+    // Send targeted notification to all Signatories (FOREMAN, HSE, MANAGER)
+    notify(
+      newId, 
+      data.title || 'پرمیت جدید', 
+      'PENDING', 
+      'درخواست پرمیت کاری جدید صادر شد و جهت بررسی در انتظار امضا و تایید قرار گرفت.',
+      {
+        targetRoles: ['FOREMAN', 'HSE', 'MANAGER'],
+        forSignatoriesOnly: true
+      }
+    );
     setView({ type: 'VIEW', id: newId });
   };
 
@@ -158,20 +173,58 @@ export default function App() {
     const existingPermit = permits.find(p => p.id === id);
     if (existingPermit) {
       if (data.status && data.status !== existingPermit.status) {
-        if (data.status === 'ACTIVE') {
-          notify(id, existingPermit.title, 'APPROVED', 'پرمیت با موفقیت توسط واحد ایمنی (HSE) / مدیریت تایید و فعال گردید.');
-        } else if (data.status === 'CANCELLED') {
-          notify(id, existingPermit.title, 'REJECTED', `پرمیت ابطال / رد شد.${data.cancellationReason ? ' دلیل: ' + data.cancellationReason : ''}`);
-        } else if (data.status === 'CLOSED') {
-          notify(id, existingPermit.title, 'CLOSED', 'عملیات پایان یافت و پرمیت مسدود / بسته شد.');
-        } else if (data.status === 'PENDING') {
-          notify(id, existingPermit.title, 'PENDING', 'درخواست پرمیت جهت بررسی و صادر شدن به واحد ایمنی ارسال شد.');
+        if (data.status === 'ACTIVE' || data.status === 'APPROVED' || data.status === 'approved') {
+          notify(
+            id, 
+            existingPermit.title, 
+            'APPROVED', 
+            'پرمیت با موفقیت توسط صاحب امضا تایید و فعال گردید.',
+            { targetRoles: ['FOREMAN', 'HSE', 'MANAGER', 'APPLICANT'], forSignatoriesOnly: false }
+          );
+        } else if (data.status === 'CANCELLED' || data.status === 'REJECTED' || data.status === 'rejected') {
+          notify(
+            id, 
+            existingPermit.title, 
+            'REJECTED', 
+            `پرمیت ابطال / رد شد.${data.cancellationReason ? ' دلیل: ' + data.cancellationReason : ''}`,
+            { targetRoles: ['FOREMAN', 'HSE', 'MANAGER', 'APPLICANT'], forSignatoriesOnly: false }
+          );
+        } else if (data.status === 'CLOSED' || data.status === 'closed') {
+          notify(
+            id, 
+            existingPermit.title, 
+            'CLOSED', 
+            'عملیات پایان یافت و پرمیت مسدود / بسته شد.',
+            { targetRoles: ['FOREMAN', 'HSE', 'MANAGER', 'APPLICANT'], forSignatoriesOnly: false }
+          );
+        } else if (data.status === 'PENDING' || data.status === 'pending_hse' || data.status === 'pending_area_owner') {
+          notify(
+            id, 
+            existingPermit.title, 
+            'PENDING', 
+            'درخواست پرمیت به مرحله بعد جهت بررسی و امضا انتقال یافت.',
+            { targetRoles: ['FOREMAN', 'HSE', 'MANAGER'], forSignatoriesOnly: true }
+          );
         }
       } else if (data.hseSignature && !existingPermit.hseSignature) {
-        notify(id, existingPermit.title, 'APPROVED', 'امضای الکترونیکی مسئول ایمنی (HSE) با موفقیت ثبت شد.');
+        notify(
+          id, 
+          existingPermit.title, 
+          'APPROVED', 
+          'امضای الکترونیکی مسئول ایمنی (HSE) با موفقیت ثبت شد.',
+          { targetRoles: ['MANAGER', 'FOREMAN', 'APPLICANT'], forSignatoriesOnly: true }
+        );
       }
     }
     updatePermit(id, data);
+  };
+
+  const handleOpenFleetManager = () => {
+    if (isDeveloper || developerAccessGranted) {
+      setView({ type: 'FLEET_MANAGER' });
+    } else {
+      setShowDeveloperModal(true);
+    }
   };
 
   const currentPermit = view.type === 'VIEW' || view.type === 'EDIT' 
@@ -282,15 +335,25 @@ export default function App() {
             <span className="hidden sm:inline">شبکه/SQL</span>
           </button>
 
-          {/* Central Fleet Manager System Switcher Button */}
+          {/* Central Fleet Manager System Switcher Button (Restricted to Developer only) */}
           <button
-            onClick={() => setView({ type: 'FLEET_MANAGER' })}
-            className="px-2.5 py-1 bg-[#ff4d00]/20 hover:bg-[#ff4d00]/30 border border-[#ff4d00]/50 text-[#ff4d00] text-[0.7rem] font-black rounded-sm cursor-pointer transition-all flex items-center gap-1.5 shadow-sm shadow-[#ff4d00]/10"
-            title="ورود به سامانه مرکزی مدیریت سایر نرم‌افزارهای پرمیت و ارسال آپدیت‌ها"
+            onClick={handleOpenFleetManager}
+            className={`px-2.5 py-1 text-[0.7rem] font-black rounded-sm cursor-pointer transition-all flex items-center gap-1.5 shadow-sm ${
+              isDeveloper || developerAccessGranted
+                ? 'bg-[#ff4d00]/20 hover:bg-[#ff4d00]/30 border border-[#ff4d00]/50 text-[#ff4d00] shadow-[#ff4d00]/10'
+                : 'bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700 text-slate-300'
+            }`}
+            title={isDeveloper || developerAccessGranted ? 'ورود به سامانه مرکزی مدیریت ناوگان و کلاینت‌ها' : 'ورود منحصراً برای توسعه‌دهنده (نیاز به تایید امنیتی)'}
           >
-            <Server className="w-3.5 h-3.5 text-[#ff4d00]" />
-            <span className="hidden md:inline">مدیریت ناوگان نرم‌افزارها (Fleet Manager)</span>
-            <span className="md:hidden">مدیریت نرم‌افزارها</span>
+            {isDeveloper || developerAccessGranted ? (
+              <Server className="w-3.5 h-3.5 text-[#ff4d00]" />
+            ) : (
+              <Lock className="w-3.5 h-3.5 text-rose-400" />
+            )}
+            <span className="hidden md:inline">
+              {isDeveloper || developerAccessGranted ? 'مدیریت ناوگان نرم‌افزارها (Fleet Manager)' : 'مدیریت ناوگان (فقط دولوپر)'}
+            </span>
+            <span className="md:hidden">مدیریت ناوگان</span>
           </button>
 
           {view.type !== 'DASHBOARD' && (
@@ -405,9 +468,21 @@ export default function App() {
         />
       )}
 
+      {/* Developer Restricted Access Auth Modal */}
+      {showDeveloperModal && (
+        <DeveloperAuthModal
+          onSuccess={() => {
+            setDeveloperAccessGranted(true);
+            setShowDeveloperModal(false);
+            setView({ type: 'FLEET_MANAGER' });
+          }}
+          onClose={() => setShowDeveloperModal(false)}
+        />
+      )}
+
       {/* Terminal Footer */}
       <footer className="px-6 py-2 bg-[var(--surface)] border-t border-[var(--border)] flex flex-wrap justify-between items-center font-mono text-[0.6rem] text-[var(--ink-muted)] print:hidden">
-        <div>PTW_TERMINAL_V3.0_BIOMETRIC_GATE // SECURE_AUTH // MODE: {dbConfig.syncMode}</div>
+        <div>PTW_TERMINAL_V3.1.0_CONCURRENT_SAFE // SECURE_GATE // MODE: {dbConfig.syncMode}</div>
         <div>AUTHORIZED: {currentUser.fullName} [{currentUser.personnelCode}] • ROLE: {userRole}</div>
       </footer>
     </div>

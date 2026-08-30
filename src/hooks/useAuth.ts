@@ -227,6 +227,7 @@ export function useAuth() {
     isAuthenticated: !!session,
     isSignatory: !!session?.user.isSignatory,
     canCreatePermit: session?.user.canCreatePermit !== false,
+    isDeveloper: session?.user.role === 'DEVELOPER' || session?.user.permissionType === 'DEVELOPER_FULL_ACCESS' || session?.user.personnelCode === '9999',
     userRole: session?.user.role || 'HSE',
     usersList,
     isBiometricSupported,

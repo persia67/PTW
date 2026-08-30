@@ -27,7 +27,7 @@ export interface PermitApproval {
   userId?: string;
   user_name?: string;
   userName?: string;
-  role: 'SUPERVISOR' | 'HSE' | 'AREA_OWNER' | 'MANAGER' | string;
+  role: 'SUPERVISOR' | 'HSE' | 'AREA_OWNER' | 'MANAGER' | 'DEVELOPER' | string;
   status: 'approved' | 'rejected' | 'APPROVED' | 'REJECTED';
   comment?: string;
   signed_at?: string;
@@ -38,9 +38,9 @@ export interface PermitApproval {
   ipAddress?: string;
 }
 
-export type UserRole = 'APPLICANT' | 'PRODUCTION' | 'MAINTENANCE' | 'ELECTRICAL' | 'FOREMAN' | 'HSE' | 'MANAGER';
+export type UserRole = 'APPLICANT' | 'PRODUCTION' | 'MAINTENANCE' | 'ELECTRICAL' | 'FOREMAN' | 'HSE' | 'MANAGER' | 'DEVELOPER';
 
-export type UserPermissionType = 'REQUESTER' | 'APPROVER_SIGNATORY' | 'BOTH';
+export type UserPermissionType = 'REQUESTER' | 'APPROVER_SIGNATORY' | 'BOTH' | 'DEVELOPER_FULL_ACCESS';
 
 export interface UserAccount {
   id: string;
@@ -96,6 +96,9 @@ export interface NotificationItem {
   message: string;
   timestamp: string;
   isRead: boolean;
+  targetRoles?: string[]; // e.g. ['FOREMAN', 'HSE', 'MANAGER'] for designated signatories
+  targetDepartment?: string;
+  forSignatoriesOnly?: boolean;
 }
 
 export interface WorkCrewMember {

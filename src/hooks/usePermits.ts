@@ -108,12 +108,21 @@ export function usePermits() {
   const [dbConfig, setDbConfig] = useState<DatabaseConfig>(DEFAULT_DB_CONFIG);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // Helper to sync state to localStorage and broadcast to other tabs/workstations
+  // Helper to sync state to localStorage, server API, and broadcast to other tabs/workstations
   const saveAndBroadcast = useCallback((newPermits: Permit[]) => {
     setPermits(newPermits);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(newPermits));
 
-    // Broadcast change across tabs
+    // Async server-side synchronization (concurrency safe)
+    fetch('/api/v1/permits/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ permits: newPermits })
+    }).catch(err => {
+      console.warn('Backend server sync notice (offline fallback active):', err);
+    });
+
+    // Broadcast change across local tabs & network broadcast channels
     if ('BroadcastChannel' in window) {
       try {
         const bc = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
@@ -125,23 +134,21 @@ export function usePermits() {
     }
   }, []);
 
-  // Initial load
+  // Initial load + Server Sync
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
+    let initialList = INITIAL_SAMPLE_PERMITS;
     if (stored) {
       try {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          setPermits(parsed);
-        } else {
-          setPermits(INITIAL_SAMPLE_PERMITS);
+          initialList = parsed;
         }
       } catch (e) {
-        setPermits(INITIAL_SAMPLE_PERMITS);
+        initialList = INITIAL_SAMPLE_PERMITS;
       }
-    } else {
-      setPermits(INITIAL_SAMPLE_PERMITS);
     }
+    setPermits(initialList);
 
     const savedRole = localStorage.getItem(ROLE_KEY);
     if (savedRole) {
@@ -158,7 +165,53 @@ export function usePermits() {
     }
 
     setIsLoaded(true);
+
+    // Initial fetch from server to get central state
+    fetch('/api/v1/permits')
+      .then(res => res.json())
+      .then(res => {
+        if (res && res.success && Array.isArray(res.data) && res.data.length > 0) {
+          setPermits(res.data);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(res.data));
+        } else if (initialList.length > 0) {
+          // If server was empty, seed server with initial permits
+          fetch('/api/v1/permits/sync', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ permits: initialList })
+          }).catch(() => {});
+        }
+      })
+      .catch(() => {
+        // Fallback to local storage if offline or running in standalone desktop mode
+      });
   }, []);
+
+  // Periodic background polling (every 6 seconds) to synchronize concurrent users without reload
+  useEffect(() => {
+    if (!isLoaded) return;
+
+    const interval = setInterval(() => {
+      fetch('/api/v1/permits')
+        .then(res => res.json())
+        .then(res => {
+          if (res && res.success && Array.isArray(res.data)) {
+            setPermits(prev => {
+              // Only update state if length or latest timestamps changed
+              const serverData: Permit[] = res.data;
+              if (JSON.stringify(serverData) !== JSON.stringify(prev)) {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(serverData));
+                return serverData;
+              }
+              return prev;
+            });
+          }
+        })
+        .catch(() => {});
+    }, 6000);
+
+    return () => clearInterval(interval);
+  }, [isLoaded]);
 
   // Listen for real-time updates from other workstations/tabs via BroadcastChannel & Storage Event
   useEffect(() => {

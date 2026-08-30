@@ -124,13 +124,18 @@ export default function NotificationCenterModal({
                     </div>
 
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-mono text-[0.7rem] font-bold text-[var(--accent)]">
                           {n.permitId}
                         </span>
                         <span className="text-[0.65rem] font-mono text-[var(--ink-muted)]">
                           {formatJalaliTime(n.timestamp, true)}
                         </span>
+                        {n.forSignatoriesOnly && (
+                          <span className="bg-amber-500/20 text-amber-400 border border-amber-500/30 text-[0.55rem] font-bold px-1.5 py-0.2 rounded-xs flex items-center gap-1">
+                            <span>🖋️ ویژه صاحبان امضا</span>
+                          </span>
+                        )}
                         {!n.isRead && (
                           <span className="bg-[var(--accent)] text-black text-[0.55rem] font-bold px-1.5 py-0.2 rounded-xs">
                             جدید
@@ -143,6 +148,12 @@ export default function NotificationCenterModal({
                       <p className="text-[0.7rem] text-[var(--ink-muted)] font-vazir mt-0.5">
                         {n.message}
                       </p>
+                      {n.targetRoles && n.targetRoles.length > 0 && (
+                        <div className="text-[0.6rem] font-mono text-emerald-400/80 mt-1 flex items-center gap-1">
+                          <span>صاحبان امضای گیرنده:</span>
+                          <span className="bg-black/30 px-1 py-0.2 rounded border border-white/5">{n.targetRoles.join(' ، ')}</span>
+                        </div>
+                      )}
                     </div>
                   </div>
 

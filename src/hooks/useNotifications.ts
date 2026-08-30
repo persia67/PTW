@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { NotificationItem } from '../types';
 
-const NOTIF_STORAGE_KEY = 'ptw_notifications_list';
+const NOTIF_STORAGE_KEY = 'ptw_notifications_list_v2';
+const NOTIF_BROADCAST_CHANNEL = 'danial_steel_ptw_notif_broadcast';
 
 export function useNotifications() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -23,6 +24,39 @@ export function useNotifications() {
         setNotifications([]);
       }
     }
+
+    // Real-time broadcast channel for concurrent user sessions
+    let bc: BroadcastChannel | null = null;
+    if ('BroadcastChannel' in window) {
+      bc = new BroadcastChannel(NOTIF_BROADCAST_CHANNEL);
+      bc.onmessage = (event) => {
+        if (event.data && event.data.type === 'NEW_NOTIFICATION' && event.data.item) {
+          const item: NotificationItem = event.data.item;
+          setNotifications(prev => {
+            if (prev.some(n => n.id === item.id)) return prev;
+            const updated = [item, ...prev].slice(0, 60);
+            localStorage.setItem(NOTIF_STORAGE_KEY, JSON.stringify(updated));
+            return updated;
+          });
+          setActiveToast(item);
+          playChime(item.type);
+
+          if ('Notification' in window && Notification.permission === 'granted') {
+            const title = item.forSignatoriesOnly 
+              ? `🖋️ اقدام موردنیاز صاحب امضا: ${item.permitId}`
+              : `🔔 ${item.permitId}`;
+            new Notification(title, {
+              body: `${item.permitTitle}\n${item.message}`,
+              tag: item.permitId
+            });
+          }
+        }
+      };
+    }
+
+    return () => {
+      if (bc) bc.close();
+    };
   }, []);
 
   const saveNotifications = useCallback((items: NotificationItem[]) => {
@@ -39,7 +73,7 @@ export function useNotifications() {
     setHasBrowserPermission(permission === 'granted');
     if (permission === 'granted') {
       new Notification('سامانه پرمیت دانیال استیل', {
-        body: 'اعلا‌ن‌های لحظه‌ای تغییر وضعیت پرمیت با موفقیت فعال شدند.',
+        body: 'اعلا‌ن‌های لحظه‌ای تغییر وضعیت پرمیت برای صاحبان امضا با موفقیت فعال شدند.',
         icon: '/favicon.ico'
       });
     }
@@ -79,7 +113,12 @@ export function useNotifications() {
     permitId: string,
     permitTitle: string,
     type: NotificationItem['type'],
-    message: string
+    message: string,
+    options?: {
+      targetRoles?: string[];
+      targetDepartment?: string;
+      forSignatoriesOnly?: boolean;
+    }
   ) => {
     const newItem: NotificationItem = {
       id: crypto.randomUUID(),
@@ -88,21 +127,37 @@ export function useNotifications() {
       type,
       message,
       timestamp: new Date().toISOString(),
-      isRead: false
+      isRead: false,
+      targetRoles: options?.targetRoles || ['FOREMAN', 'HSE', 'MANAGER'],
+      targetDepartment: options?.targetDepartment,
+      forSignatoriesOnly: options?.forSignatoriesOnly ?? (type === 'PENDING' || type === 'APPROVED')
     };
 
     setNotifications(prev => {
-      const updated = [newItem, ...prev].slice(0, 50); // Keep last 50
+      const updated = [newItem, ...prev].slice(0, 60); // Keep last 60
       localStorage.setItem(NOTIF_STORAGE_KEY, JSON.stringify(updated));
       return updated;
     });
+
+    // Broadcast to other sessions/tabs running on the local network or browser
+    if ('BroadcastChannel' in window) {
+      try {
+        const bc = new BroadcastChannel(NOTIF_BROADCAST_CHANNEL);
+        bc.postMessage({ type: 'NEW_NOTIFICATION', item: newItem });
+        bc.close();
+      } catch (err) {
+        console.warn('Notification broadcast error:', err);
+      }
+    }
 
     setActiveToast(newItem);
     playChime(type);
 
     // Desktop notification trigger if permitted
     if ('Notification' in window && Notification.permission === 'granted') {
-      const title = type === 'APPROVED' 
+      const title = newItem.forSignatoriesOnly
+        ? `🖋️ اقدام صاحب امضا (${permitId}): ${type === 'APPROVED' ? 'تایید شد' : type === 'REJECTED' ? 'رد شد' : 'در انتظار امضا'}`
+        : type === 'APPROVED' 
         ? `✅ پرمیت تایید شد (${permitId})` 
         : type === 'REJECTED' 
         ? `❌ پرمیت رد / ابطال شد (${permitId})`

@@ -98,6 +98,22 @@ export const INITIAL_PRESET_USERS: UserAccount[] = [
     faceRegistered: true
   },
   {
+    id: 'usr_dev_01',
+    username: 'dev.admin',
+    fullName: 'مهندس توسعه‌دهنده (سامانه ناوگان)',
+    role: 'DEVELOPER',
+    personnelCode: '9999',
+    nationalId: '0099999999',
+    permissionType: 'DEVELOPER_FULL_ACCESS',
+    isSignatory: true,
+    canCreatePermit: true,
+    department: 'واحد فناوری اطلاعات و توسعه نرم‌افزار (IT & Dev)',
+    workstationName: 'DANIAL-STEEL-DEV-STATION',
+    passwordHash: 'Dev@9999',
+    biometricRegistered: true,
+    faceRegistered: true
+  },
+  {
     id: 'usr_worker_01',
     username: 'work.crew1',
     fullName: 'محسن کریمی',
