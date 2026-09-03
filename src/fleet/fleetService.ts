@@ -18,7 +18,7 @@ const INITIAL_NODES: ClientNode[] = [
     macAddress: '00:1A:2B:3C:4D:5E',
     os: 'Windows 11 Enterprise (64-bit)',
     appVersion: 'v3.0.0',
-    targetVersion: 'v3.1.0',
+    targetVersion: 'v3.2.0',
     status: 'ONLINE',
     licenseStatus: 'ACTIVE',
     licenseExpiresAt: '2027-12-29T23:59:59Z',
@@ -290,23 +290,23 @@ const INITIAL_LOGS: ClientLog[] = [
 const INITIAL_UPDATES: UpdatePackage[] = [
   {
     id: 'upd-01',
-    version: 'v3.1.0',
-    buildNumber: 310,
-    title: 'به‌روزرسانی جامع سامانه اختتام پرمیت، نظافت کارگاه و بهبود موتور بیومتریک',
-    releaseDate: '2026-08-24T00:00:00Z',
+    version: 'v3.2.0',
+    buildNumber: 320,
+    title: 'ارتقای جامع نسخه ۳.۲.۰: انیمیشن‌های روان ناوبری ناوگان، گیت امنیتی دولوپر و موتور همزمانی پایدار',
+    releaseDate: '2026-09-02T00:00:00Z',
     releaseType: 'MINOR',
     targetPlatforms: ['windows', 'android'],
-    minRequiredVersion: 'v2.4.0',
+    minRequiredVersion: 'v3.0.0',
     changelog: [
-      'افزوده شدن ماژول رسمی بستن و اختتام پرمیت کاری (Permit Closure)',
-      'سیستم پایش هوشمند انقضای مهلت اعتبار و هشدارهای سررسید زمان کار',
-      'بخش هفتم فرم رسمی چاپ استاندارد دانیال استیل A4',
-      'بهینه‌سازی مصرف حافظه در کلاینت‌های دسکتاپ و اندروید',
-      'همگام‌سازی بلادرنگ رویدادها با وب‌بوک مرکزی n8n'
+      'ترنزیشن‌ها و افکت‌های انیمیشنی روان مبتنی بر فیزیک حرکت (Motion) در تب‌های Fleet Manager',
+      'تقویت پایداری همزمانی چندکاربره (Multi-User Mutex Queue) و حل خطای ظرفیت درخواست‌های حجیم (50MB)',
+      'گیت احراز هویت امنیتی محرمانه توسعه‌دهنده (Developer Gate) با کد پرسنلی ۹۹۹۹',
+      'سامانه اعلانات هدفمند لحظه‌ای صادرکنندگان و صاحبان امضا (Signatories Targeted Broadcast)',
+      'سیستم رسمی بستن و اختتام پرمیت کاری، نظافت کارگاه و سنکرون با وب‌بوک n8n'
     ],
     isMandatory: true,
-    packageUrl: 'https://releases.danialsteel.com/ptw/v3.1.0/DanialSteel_PTW_v3.1.0_Setup.exe',
-    fileSizeBytes: 48620000, // ~48.6 MB
+    packageUrl: 'https://releases.danialsteel.com/ptw/v3.2.0/DanialSteel_PTW_v3.2.0_Setup.exe',
+    fileSizeBytes: 49150000, // ~49.1 MB
     sha256Checksum: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
     rolloutStatus: 'PUBLISHED',
     targetSerialNumbers: 'ALL',

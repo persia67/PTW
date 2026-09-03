@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import FleetHeader from './components/FleetHeader';
 import FleetOverviewTab from './components/FleetOverviewTab';
 import FleetNodesTab from './components/FleetNodesTab';
@@ -105,11 +106,19 @@ export default function FleetManagerApp({
   return (
     <div className="min-h-screen bg-[#090a0f] text-slate-100 flex flex-col font-vazir antialiased selection:bg-[#ff4d00] selection:text-black">
       {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed bottom-5 left-5 z-50 bg-[#ff4d00] text-black font-bold px-4 py-2.5 rounded shadow-2xl flex items-center gap-2 text-xs border border-white/20 animate-bounce">
-          <span>⚡ {toastMessage}</span>
-        </div>
-      )}
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: 16, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.96 }}
+            transition={{ duration: 0.22, ease: 'easeOut' }}
+            className="fixed bottom-5 left-5 z-50 bg-[#ff4d00] text-black font-bold px-4 py-2.5 rounded shadow-2xl flex items-center gap-2 text-xs border border-white/20"
+          >
+            <span>⚡ {toastMessage}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Fleet Top Navigation Header */}
       <FleetHeader
@@ -121,64 +130,78 @@ export default function FleetManagerApp({
         isRefreshing={isRefreshing}
       />
 
-      {/* Main Tab Content Canvas */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 lg:p-8">
-        {currentTab === 'overview' && (
-          <FleetOverviewTab
-            nodes={nodes}
-            logs={logs}
-            updates={updates}
-            metrics={metrics}
-            onNavigateToTab={setCurrentTab}
-            onSelectNode={(node) => {
-              setCurrentTab('nodes');
+      {/* Main Tab Content Canvas with Smooth Motion Transitions */}
+      <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 lg:p-8 overflow-hidden">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentTab}
+            initial={{ opacity: 0, y: 10, filter: 'blur(3px)' }}
+            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            exit={{ opacity: 0, y: -8, filter: 'blur(2px)' }}
+            transition={{
+              duration: 0.22,
+              ease: [0.22, 1, 0.36, 1]
             }}
-            onTriggerQuickAction={handleQuickAction}
-          />
-        )}
+            className="w-full"
+          >
+            {currentTab === 'overview' && (
+              <FleetOverviewTab
+                nodes={nodes}
+                logs={logs}
+                updates={updates}
+                metrics={metrics}
+                onNavigateToTab={setCurrentTab}
+                onSelectNode={(node) => {
+                  setCurrentTab('nodes');
+                }}
+                onTriggerQuickAction={handleQuickAction}
+              />
+            )}
 
-        {currentTab === 'nodes' && (
-          <FleetNodesTab
-            nodes={nodes}
-            onRefreshNodes={loadFleetData}
-            onDispatchCommand={handleDispatchCommand}
-          />
-        )}
+            {currentTab === 'nodes' && (
+              <FleetNodesTab
+                nodes={nodes}
+                onRefreshNodes={loadFleetData}
+                onDispatchCommand={handleDispatchCommand}
+              />
+            )}
 
-        {currentTab === 'updates' && (
-          <FleetUpdatesTab
-            updates={updates}
-            nodes={nodes}
-            onRefreshUpdates={loadFleetData}
-            onPushUpdate={handlePushUpdate}
-          />
-        )}
+            {currentTab === 'updates' && (
+              <FleetUpdatesTab
+                updates={updates}
+                nodes={nodes}
+                onRefreshUpdates={loadFleetData}
+                onPushUpdate={handlePushUpdate}
+              />
+            )}
 
-        {currentTab === 'logs' && (
-          <FleetLogsTab
-            logs={logs}
-            nodes={nodes}
-            onRefreshLogs={loadFleetData}
-          />
-        )}
+            {currentTab === 'logs' && (
+              <FleetLogsTab
+                logs={logs}
+                nodes={nodes}
+                onRefreshLogs={loadFleetData}
+              />
+            )}
 
-        {currentTab === 'reports' && (
-          <FleetPermitsReportTab
-            nodes={nodes}
-            permits={permits}
-            onPushConfigToFleet={(type, payload) => {
-              handleDispatchCommand('ALL_FLEET', 'کلیه پایانه‌ها', 'FORCE_SYNC', payload);
-            }}
-          />
-        )}
+            {currentTab === 'reports' && (
+              <FleetPermitsReportTab
+                nodes={nodes}
+                permits={permits}
+                onPushConfigToFleet={(type, payload) => {
+                  handleDispatchCommand('ALL_FLEET', 'کلیه پایانه‌ها', 'FORCE_SYNC', payload);
+                }}
+              />
+            )}
 
-        {currentTab === 'commands' && (
-          <FleetCommandsTab
-            commands={commands}
-            nodes={nodes}
-            onRefreshCommands={loadFleetData}
-          />
-        )}
+            {currentTab === 'commands' && (
+              <FleetCommandsTab
+                commands={commands}
+                nodes={nodes}
+                onRefreshCommands={loadFleetData}
+              />
+            )}
+          </motion.div>
+        </AnimatePresence>
       </main>
 
       {/* Footer */}

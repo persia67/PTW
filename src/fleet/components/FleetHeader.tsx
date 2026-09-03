@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import { 
   Server, 
   Activity, 
@@ -48,7 +49,7 @@ export default function FleetHeader({
                 </h1>
                 <span className="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[0.65rem] font-mono px-2 py-0.5 rounded-full flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                  MASTER V3.0
+                  MASTER V3.2.0
                 </span>
               </div>
               <p className="text-[0.65rem] text-white/50 font-mono">
@@ -98,88 +99,58 @@ export default function FleetHeader({
       </div>
 
       {/* Tabs Navigation Bar */}
-      <div className="px-4 md:px-8 flex items-center gap-1 overflow-x-auto py-1.5 scrollbar-none bg-[#090a0d]">
-        <button
-          onClick={() => onSelectTab('overview')}
-          className={`px-4 py-2 rounded text-xs font-bold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-            currentTab === 'overview'
-              ? 'bg-[#ff4d00] text-black shadow-md'
-              : 'text-white/70 hover:text-white hover:bg-white/5'
-          }`}
-        >
-          <Activity className="w-4 h-4" />
-          <span>داشبورد فرماندهی (Overview)</span>
-        </button>
-
-        <button
-          onClick={() => onSelectTab('nodes')}
-          className={`px-4 py-2 rounded text-xs font-bold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-            currentTab === 'nodes'
-              ? 'bg-[#ff4d00] text-black shadow-md'
-              : 'text-white/70 hover:text-white hover:bg-white/5'
-          }`}
-        >
-          <Layers className="w-4 h-4" />
-          <span>مدیریت کلاینت‌ها و سریال‌ها ({metrics.totalNodes})</span>
-        </button>
-
-        <button
-          onClick={() => onSelectTab('updates')}
-          className={`px-4 py-2 rounded text-xs font-bold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-            currentTab === 'updates'
-              ? 'bg-[#ff4d00] text-black shadow-md'
-              : 'text-white/70 hover:text-white hover:bg-white/5'
-          }`}
-        >
-          <DownloadCloud className="w-4 h-4" />
-          <span>مرکز انتشار و ارسال آپدیت (OTA)</span>
-          {metrics.pendingUpdatesCount > 0 && (
-            <span className="px-1.5 py-0.2 text-[0.6rem] bg-amber-400 text-black font-bold rounded-full">
-              {metrics.pendingUpdatesCount}
-            </span>
-          )}
-        </button>
-
-        <button
-          onClick={() => onSelectTab('logs')}
-          className={`px-4 py-2 rounded text-xs font-bold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-            currentTab === 'logs'
-              ? 'bg-[#ff4d00] text-black shadow-md'
-              : 'text-white/70 hover:text-white hover:bg-white/5'
-          }`}
-        >
-          <Terminal className="w-4 h-4" />
-          <span>لاگ‌ها و خطاهای کلاینت‌ها (Diagnostics)</span>
-          {metrics.criticalErrorsCount > 0 && (
-            <span className="px-1.5 py-0.2 text-[0.6rem] bg-rose-500 text-white font-bold rounded-full animate-pulse">
-              {metrics.criticalErrorsCount}
-            </span>
-          )}
-        </button>
-
-        <button
-          onClick={() => onSelectTab('reports')}
-          className={`px-4 py-2 rounded text-xs font-bold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-            currentTab === 'reports'
-              ? 'bg-[#ff4d00] text-black shadow-md'
-              : 'text-white/70 hover:text-white hover:bg-white/5'
-          }`}
-        >
-          <FileSpreadsheet className="w-4 h-4" />
-          <span>گزارش‌گیری متمرکز و تبادل داده</span>
-        </button>
-
-        <button
-          onClick={() => onSelectTab('commands')}
-          className={`px-4 py-2 rounded text-xs font-bold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-            currentTab === 'commands'
-              ? 'bg-[#ff4d00] text-black shadow-md'
-              : 'text-white/70 hover:text-white hover:bg-white/5'
-          }`}
-        >
-          <Cpu className="w-4 h-4" />
-          <span>فرامین و کنترل از راه دور</span>
-        </button>
+      <div className="px-4 md:px-8 flex items-center gap-1.5 overflow-x-auto py-2 scrollbar-none bg-[#090a0d]">
+        {[
+          { id: 'overview', label: 'داشبورد فرماندهی (Overview)', icon: Activity },
+          { id: 'nodes', label: `مدیریت کلاینت‌ها و سریال‌ها (${metrics.totalNodes})`, icon: Layers },
+          { 
+            id: 'updates', 
+            label: 'مرکز انتشار و ارسال آپدیت (OTA)', 
+            icon: DownloadCloud, 
+            badge: metrics.pendingUpdatesCount > 0 ? { count: metrics.pendingUpdatesCount, bg: 'bg-amber-400 text-black' } : null 
+          },
+          { 
+            id: 'logs', 
+            label: 'لاگ‌ها و خطاهای کلاینت‌ها (Diagnostics)', 
+            icon: Terminal, 
+            badge: metrics.criticalErrorsCount > 0 ? { count: metrics.criticalErrorsCount, bg: 'bg-rose-500 text-white animate-pulse' } : null 
+          },
+          { id: 'reports', label: 'گزارش‌گیری متمرکز و تبادل داده', icon: FileSpreadsheet },
+          { id: 'commands', label: 'فرامین و کنترل از راه دور', icon: Cpu }
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const isActive = currentTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => onSelectTab(tab.id as any)}
+              className={`relative px-4 py-2 rounded text-xs font-bold transition-colors duration-150 flex items-center gap-2 cursor-pointer whitespace-nowrap select-none ${
+                isActive ? 'text-black' : 'text-white/70 hover:text-white hover:bg-white/5'
+              }`}
+            >
+              {isActive && (
+                <motion.div
+                  layoutId="fleetActiveTabIndicator"
+                  className="absolute inset-0 bg-[#ff4d00] rounded shadow-md shadow-[#ff4d00]/30 z-0"
+                  transition={{
+                    type: 'spring',
+                    stiffness: 400,
+                    damping: 32
+                  }}
+                />
+              )}
+              <span className="relative z-10 flex items-center gap-2">
+                <Icon className="w-4 h-4" />
+                <span>{tab.label}</span>
+                {tab.badge && (
+                  <span className={`px-1.5 py-0.2 text-[0.6rem] font-bold rounded-full ${tab.badge.bg}`}>
+                    {tab.badge.count}
+                  </span>
+                )}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </header>
   );

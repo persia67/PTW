@@ -111,7 +111,7 @@ export default function FleetOverviewTab({
           </div>
           <div className="text-2xl font-black text-indigo-300 font-mono">{metrics.pendingUpdatesCount}</div>
           <div className="text-[0.65rem] text-indigo-400/80 mt-1">
-            {metrics.pendingUpdatesCount > 0 ? 'نیاز به ارتقا به v3.1.0' : 'تمام کلاینت‌ها به‌روز'}
+            {metrics.pendingUpdatesCount > 0 ? 'نیاز به ارتقا به v3.2.0' : 'تمام کلاینت‌ها به‌روز'}
           </div>
         </div>
 
@@ -156,7 +156,7 @@ export default function FleetOverviewTab({
             className="px-3 py-2 bg-[#ff4d00] hover:bg-[#ff661a] text-black text-xs font-black rounded cursor-pointer transition-transform active:scale-95 flex items-center gap-1.5 shadow-md"
           >
             <DownloadCloud className="w-3.5 h-3.5" />
-            <span>ارسال پچ v3.1.0 به همه</span>
+            <span>ارسال پچ v3.2.0 به همه</span>
           </button>
 
           <button
