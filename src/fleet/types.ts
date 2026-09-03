@@ -14,7 +14,7 @@ export interface ClientNode {
   macAddress: string;
   os: string; // e.g. Windows 11 Pro 64-bit / Android 14
   appVersion: string; // e.g. v3.0.0
-  targetVersion?: string; // e.g. v3.2.0
+  targetVersion?: string; // e.g. v3.2.1
   status: NodeStatus;
   licenseStatus: LicenseStatus;
   licenseExpiresAt: string;
@@ -62,8 +62,8 @@ export interface ClientLog {
 
 export interface UpdatePackage {
   id: string;
-  version: string; // e.g. v3.2.0
-  buildNumber: number; // e.g. 320
+  version: string; // e.g. v3.2.1
+  buildNumber: number; // e.g. 321
   title: string;
   releaseDate: string;
   releaseType: 'MAJOR' | 'MINOR' | 'HOTFIX' | 'SECURITY_PATCH';

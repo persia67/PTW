@@ -482,7 +482,7 @@ export default function App() {
 
       {/* Terminal Footer */}
       <footer className="px-6 py-2 bg-[var(--surface)] border-t border-[var(--border)] flex flex-wrap justify-between items-center font-mono text-[0.6rem] text-[var(--ink-muted)] print:hidden">
-        <div>PTW_TERMINAL_V3.2.0_CONCURRENT_SAFE // SECURE_GATE // MODE: {dbConfig.syncMode}</div>
+        <div>PTW_TERMINAL_V3.2.1_CONCURRENT_SAFE // SECURE_GATE // MODE: {dbConfig.syncMode}</div>
         <div>AUTHORIZED: {currentUser.fullName} [{currentUser.personnelCode}] • ROLE: {userRole}</div>
       </footer>
     </div>

@@ -34,12 +34,12 @@ export default function FleetUpdatesTab({
   const [selectedUpdate, setSelectedUpdate] = useState<UpdatePackage | null>(null);
 
   // New Update Form State
-  const [version, setVersion] = useState('v3.2.0');
+  const [version, setVersion] = useState('v3.2.1');
   const [title, setTitle] = useState('');
   const [releaseType, setReleaseType] = useState<UpdatePackage['releaseType']>('MINOR');
   const [isMandatory, setIsMandatory] = useState(true);
   const [changelogText, setChangelogText] = useState('');
-  const [packageUrl, setPackageUrl] = useState('https://releases.danialsteel.com/ptw/v3.2.0/DanialSteel_PTW_v3.2.0_Setup.exe');
+  const [packageUrl, setPackageUrl] = useState('https://releases.danialsteel.com/ptw/v3.2.1/DanialSteel_PTW_v3.2.1_Setup.exe');
   const [targetType, setTargetType] = useState<'ALL' | 'CUSTOM'>('ALL');
   const [selectedSerials, setSelectedSerials] = useState<string[]>([]);
 
@@ -211,7 +211,7 @@ export default function FleetUpdatesTab({
                     required
                     value={version}
                     onChange={(e) => setVersion(e.target.value)}
-                    placeholder="e.g. v3.2.0"
+                    placeholder="e.g. v3.2.1"
                     className="w-full bg-black/40 border border-white/20 px-3 py-2 rounded text-white font-mono outline-none focus:border-indigo-400"
                   />
                 </div>

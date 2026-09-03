@@ -49,7 +49,7 @@ export default function FleetHeader({
                 </h1>
                 <span className="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[0.65rem] font-mono px-2 py-0.5 rounded-full flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                  MASTER V3.2.0
+                  MASTER V3.2.1
                 </span>
               </div>
               <p className="text-[0.65rem] text-white/50 font-mono">
