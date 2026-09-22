@@ -8,6 +8,7 @@ import {
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 import ReportModal from './ReportModal';
 import ApprovedPermitsPrintModal from './ApprovedPermitsPrintModal';
+import BlankPermitPrintModal from './BlankPermitPrintModal';
 import { formatJalali } from '../utils/dateUtils';
 
 interface DashboardProps {
@@ -61,6 +62,7 @@ export default function Dashboard({
   const [stageFilter, setStageFilter] = useState<CirculationStageFilter>('ALL');
   const [showReportModal, setShowReportModal] = useState(false);
   const [showApprovedPrintModal, setShowApprovedPrintModal] = useState(false);
+  const [showBlankPermitModal, setShowBlankPermitModal] = useState(false);
   const [importMessage, setImportMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -160,7 +162,17 @@ export default function Dashboard({
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 w-full md:w-auto justify-end">
+        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto justify-end">
+          <button
+            type="button"
+            onClick={() => setShowBlankPermitModal(true)}
+            className="px-3 py-1.5 bg-[#ff4d00]/15 hover:bg-[#ff4d00]/25 text-[#ff4d00] border border-[#ff4d00]/50 text-xs font-black flex items-center gap-1.5 rounded cursor-pointer transition-all shadow-sm active:scale-95"
+            title="دانلود و چاپ برگه A4 فرم خام پرمیت کار جهت تکمیل دستی در سایت"
+          >
+            <FileText className="w-3.5 h-3.5 text-[#ff4d00]" />
+            <span>دانلود / چاپ فرم خام پرمیت (A4)</span>
+          </button>
+
           <button
             type="button"
             onClick={onExportSharedDrive}
@@ -303,6 +315,15 @@ export default function Dashboard({
               >
                 <PlusCircle className="w-4 h-4" />
                 <span>صدور پرمیت جدید (PTW)</span>
+              </button>
+
+              <button
+                onClick={() => setShowBlankPermitModal(true)}
+                className="w-full p-2.5 bg-[#ff4d00]/15 hover:bg-[#ff4d00]/25 text-[#ff4d00] border border-[#ff4d00]/40 rounded-sm text-center text-xs font-black tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-sm"
+                title="دانلود و چاپ فرم خام پرمیت در یک برگه A4 جهت پر کردن دستی در کارگاه"
+              >
+                <FileText className="w-4 h-4 text-[#ff4d00]" />
+                <span>دانلود فرم خام پرمیت (A4)</span>
               </button>
 
               <button
@@ -574,6 +595,7 @@ export default function Dashboard({
           permits={permits}
           onClose={() => setShowReportModal(false)}
           onOpenPrintModal={() => setShowApprovedPrintModal(true)}
+          onOpenBlankPrintModal={() => setShowBlankPermitModal(true)}
         />
       )}
 
@@ -582,6 +604,12 @@ export default function Dashboard({
           permits={permits}
           onClose={() => setShowApprovedPrintModal(false)}
           onSelectPermitForFullView={(id) => onViewPermit(id)}
+        />
+      )}
+
+      {showBlankPermitModal && (
+        <BlankPermitPrintModal
+          onClose={() => setShowBlankPermitModal(false)}
         />
       )}
     </div>

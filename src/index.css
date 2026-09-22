@@ -331,12 +331,12 @@ body {
   html, body {
     background: #ffffff !important;
     background-image: none !important;
-    color: #000000 !important;
     margin: 0 !important;
     padding: 0 !important;
     width: 100% !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+    color-adjust: exact !important;
   }
 
   header, nav, footer, .print\:hidden, button, .status-pill {
@@ -353,20 +353,38 @@ body {
     border: none !important;
     box-shadow: none !important;
     background: #ffffff !important;
-    color: #000000 !important;
   }
 
   .printable-area * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+    color-adjust: exact !important;
   }
 
   @page {
     size: A4 portrait;
-    margin: 10mm;
+    margin: 8mm;
   }
 
   tr, .print-keep-together, table, .border {
     page-break-inside: avoid;
+  }
+}
+
+/* High Contrast Print Utility (For Optional B&W Mode) */
+.print-high-contrast,
+.print-high-contrast * {
+  color: #000000 !important;
+  text-shadow: none !important;
+}
+
+@media print {
+  .print-high-contrast,
+  .print-high-contrast * {
+    color: #000000 !important;
+    text-shadow: none !important;
+    border-color: #000000 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 }

@@ -7,9 +7,10 @@ interface ReportModalProps {
   permits: Permit[];
   onClose: () => void;
   onOpenPrintModal?: () => void;
+  onOpenBlankPrintModal?: () => void;
 }
 
-export default function ReportModal({ permits, onClose, onOpenPrintModal }: ReportModalProps) {
+export default function ReportModal({ permits, onClose, onOpenPrintModal, onOpenBlankPrintModal }: ReportModalProps) {
   const [period, setPeriod] = useState<'WEEKLY' | 'MONTHLY' | 'ALL'>('MONTHLY');
 
   const handleExportCSV = () => {
@@ -128,6 +129,20 @@ export default function ReportModal({ permits, onClose, onOpenPrintModal }: Repo
               <Download className="w-4 h-4" /> دریافت فایل اکسل / CSV
             </button>
 
+            {onOpenBlankPrintModal && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenBlankPrintModal();
+                }}
+                className="w-full flex items-center justify-center gap-2 py-2.5 bg-[#ff4d00]/15 hover:bg-[#ff4d00]/25 text-[#ff4d00] border border-[#ff4d00]/40 rounded-lg text-xs font-black transition-colors cursor-pointer"
+              >
+                <Printer className="w-4 h-4 text-[#ff4d00]" />
+                <span>دانلود و چاپ فرم خام پرمیت (A4)</span>
+              </button>
+            )}
+
             {onOpenPrintModal && (
               <button
                 type="button"
@@ -135,7 +150,7 @@ export default function ReportModal({ permits, onClose, onOpenPrintModal }: Repo
                   onClose();
                   onOpenPrintModal();
                 }}
-                className="w-full flex items-center justify-center gap-2 py-3 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 py-2.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 rounded-lg text-xs font-bold transition-colors cursor-pointer"
               >
                 <Printer className="w-4 h-4 text-emerald-400" />
                 <span>چاپ نسخه‌های A4 پرمیتهای تایید شده (HSE)</span>

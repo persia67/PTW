@@ -5,7 +5,7 @@ import SignaturePad from './SignaturePad';
 import CameraCapture from './CameraCapture';
 import PermitClosureModal from './PermitClosureModal';
 import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
+import html2canvas from 'html2canvas-pro';
 import { formatJalali } from '../utils/dateUtils';
 import { PRESET_USERS, verifyUserCredentials, findUserByCredentials } from '../hooks/useAuth';
 import { generateApprovalToken } from '../utils/n8nWebhook';
@@ -72,6 +72,9 @@ export default function PermitDetails({
     }
   };
 
+  const [printColorMode, setPrintColorMode] = useState<'COLOR' | 'BW'>('COLOR');
+  const isPrintColor = printColorMode === 'COLOR';
+
   const printRef = useRef<HTMLDivElement>(null);
 
   const handlePrint = () => {
@@ -83,15 +86,17 @@ export default function PermitDetails({
     
     try {
       const canvas = await html2canvas(printRef.current, {
-        scale: 2,
+        scale: 2.5,
         useCORS: true,
         logging: false,
+        backgroundColor: '#ffffff',
         onclone: (clonedDoc) => {
-          // Replace unsupported oklch() color functions in style tags to prevent html2canvas parsing errors
           const styleElements = clonedDoc.querySelectorAll('style');
           styleElements.forEach((style) => {
-            if (style.textContent && style.textContent.includes('oklch')) {
-              style.textContent = style.textContent.replace(/oklch\([^)]+\)/gi, '#1e293b');
+            if (style.textContent) {
+              style.textContent = style.textContent
+                .replace(/oklch\([^)]+\)/gi, '#0f172a')
+                .replace(/oklab\([^)]+\)/gi, '#0f172a');
             }
           });
           const allElements = clonedDoc.querySelectorAll('*');
@@ -99,15 +104,17 @@ export default function PermitDetails({
             const htmlEl = el as HTMLElement;
             if (htmlEl.style) {
               const cssText = htmlEl.style.cssText;
-              if (cssText && cssText.includes('oklch')) {
-                htmlEl.style.cssText = cssText.replace(/oklch\([^)]+\)/gi, '#1e293b');
+              if (cssText) {
+                htmlEl.style.cssText = cssText
+                  .replace(/oklch\([^)]+\)/gi, '#0f172a')
+                  .replace(/oklab\([^)]+\)/gi, '#0f172a');
               }
             }
           });
         }
       });
       
-      const imgData = canvas.toDataURL('image/jpeg', 1.0);
+      const imgData = canvas.toDataURL('image/jpeg', 0.98);
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
@@ -118,7 +125,7 @@ export default function PermitDetails({
       const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
       
       pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight);
-      pdf.save(`permit-${permit.id}.pdf`);
+      pdf.save(`permit-${permit.id}-${printColorMode}.pdf`);
     } catch (error) {
       console.error('Error generating PDF:', error);
       alert('امکان تولید مستقیم فایل PDF مقدور نشد. لطفاً از دکمه "چاپ پرمیت (A4)" استفاده کرده و گزینه "ذخیره به عنوان PDF" را انتخاب فرمایید.');
@@ -695,142 +702,236 @@ export default function PermitDetails({
         )}
       </div>
 
-      {/* Quick Print Banner (Screen view only) */}
-      <div className="flex items-center justify-between bg-[#141417] border border-white/10 p-3 mb-2 rounded-t-lg print:hidden">
-        <div className="flex items-center gap-2 text-xs font-mono text-white/70">
+      {/* Quick Print Toolbar & Mode Selector (Screen view only) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#141417] border border-white/10 p-3 mb-2 rounded-t-lg print:hidden">
+        <div className="flex items-center gap-2 text-xs font-mono text-white/80">
           <Printer className="w-4 h-4 text-[#ff4d00]" />
-          <span>پیش‌نمایش فرم رسمی قابل چاپ (فرمت استاندارد A4)</span>
+          <span className="font-bold font-vazir">پیش‌نمایش فرم رسمی قابل چاپ (فرمت A4 صنعتی):</span>
         </div>
-        <button 
-          onClick={handlePrint}
-          className="btn-primary text-xs px-4 py-1.5 flex items-center gap-2 font-bold cursor-pointer"
-        >
-          <Printer className="w-3.5 h-3.5" />
-          <span>پرینت فرم</span>
-        </button>
+
+        <div className="flex items-center gap-2 font-vazir text-xs">
+          {/* Color Mode Switch */}
+          <div className="flex bg-[#1e1e24] p-0.5 rounded border border-white/10">
+            <button
+              type="button"
+              onClick={() => setPrintColorMode('COLOR')}
+              className={`px-2.5 py-1 rounded font-bold transition-all cursor-pointer ${
+                isPrintColor 
+                  ? 'bg-amber-500 text-slate-950 shadow' 
+                  : 'text-white/60 hover:text-white'
+              }`}
+            >
+              رنگی اداری
+            </button>
+            <button
+              type="button"
+              onClick={() => setPrintColorMode('BW')}
+              className={`px-2.5 py-1 rounded font-bold transition-all cursor-pointer ${
+                !isPrintColor 
+                  ? 'bg-slate-200 text-slate-950 font-black shadow' 
+                  : 'text-white/60 hover:text-white'
+              }`}
+            >
+              سیاه‌وسفید تفکیکی
+            </button>
+          </div>
+
+          <button 
+            type="button"
+            onClick={handleDownloadPDF}
+            className="btn-outline text-xs px-3 py-1.5 flex items-center gap-1.5 font-bold cursor-pointer rounded"
+          >
+            <Download className="w-3.5 h-3.5 text-emerald-400" />
+            <span>دانلود PDF</span>
+          </button>
+
+          <button 
+            type="button"
+            onClick={handlePrint}
+            className="btn-primary text-xs px-4 py-1.5 flex items-center gap-2 font-bold cursor-pointer rounded"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>پرینت نسخه کاغذی</span>
+          </button>
+        </div>
       </div>
 
-      {/* Official Printable Form Document (Style inspired by Danial Steel PTW Form F-HS-04-00) */}
-      <div ref={printRef} className="printable-area bg-white p-6 md:p-10 print:p-0 text-black font-vazir text-xs leading-relaxed border-2 border-black relative rounded-b-lg print:rounded-none">
-        
+      {/* Official Printable Form Document (High-Contrast Industrial Standard PTW Form) */}
+      <div 
+        ref={printRef} 
+        className={`printable-area bg-white p-6 md:p-8 print:p-0 text-slate-950 font-vazir text-xs leading-relaxed border-2 relative rounded-b-lg print:rounded-none ${
+          isPrintColor ? 'border-slate-800' : 'print-high-contrast border-black'
+        }`}
+      >
         {/* Document Header Table */}
-        <table className="w-full border-2 border-black text-center mb-3 border-collapse">
+        <table className={`w-full border-2 text-center mb-3 border-collapse bg-white ${isPrintColor ? 'border-slate-800' : 'border-black'}`}>
           <tbody>
-            <tr className="border-b-2 border-black font-bold">
-              <td className="w-1/4 p-2 bg-red-600 text-white font-black text-sm border-r-2 border-black">
-                آتش‌نشانی: ۱۲۵
+            <tr className={`border-b-2 font-bold ${isPrintColor ? 'border-slate-800' : 'border-black'}`}>
+              <td className={`w-1/4 p-2 border-r-2 ${
+                isPrintColor 
+                  ? 'border-slate-800 bg-red-50 text-red-950' 
+                  : 'bg-gray-100 text-black border-black'
+              }`}>
+                <div className="font-black text-xs">آتش‌نشانی: ۱۲۵ | اورژانس: ۱۱۵</div>
+                <div className="text-[10px] mt-0.5 font-bold">داخلی ایمنی و HSE: ۳۵۱۴</div>
               </td>
-              <td className="w-1/2 p-2 text-base font-black border-r-2 border-black">
-                <div>شرکت گروه صنعتی دانیال استیل</div>
-                <div className="text-sm font-bold mt-0.5">مجوز انجام کار (PTW)</div>
+              <td className={`w-1/2 p-2 border-r-2 ${
+                isPrintColor 
+                  ? 'bg-slate-100 text-slate-950 border-slate-800' 
+                  : 'bg-white text-black border-black'
+              }`}>
+                <div className="font-black text-base tracking-wide">شرکت گروه صنعتی دانیال استیل</div>
+                <div className="text-xs font-bold mt-0.5 text-slate-800">مجوز رسمی انجام کار ایمن (Permit To Work)</div>
               </td>
-              <td className="w-1/4 p-2 bg-red-600 text-white font-black text-sm">
-                اورژانس: ۱۱۵
+              <td className={`w-1/4 p-2 font-black text-xs ${
+                isPrintColor 
+                  ? permit.status === 'ACTIVE' || permit.status === 'EXTENDED'
+                    ? 'bg-emerald-50 text-emerald-950'
+                    : permit.status === 'CLOSED'
+                    ? 'bg-blue-50 text-blue-950'
+                    : 'bg-amber-50 text-amber-950'
+                  : 'bg-gray-100 text-black'
+              }`}>
+                <div>وضعیت گردش‌کار:</div>
+                <div className="text-[11px] font-black mt-0.5 font-mono">{permit.status}</div>
               </td>
             </tr>
-            <tr className="text-[11px] font-mono border-b border-black">
-              <td className="p-1 border-r border-black">کد فرم: {permit.formCode || 'F-HS-04-00'}</td>
-              <td className="p-1 border-r border-black">شماره پرمیت: {permit.id} | شماره سریال: {permit.serialNumber || '---'}</td>
-              <td className="p-1">ویرایش: ۱ | صفحه: ۱ از ۲</td>
+            <tr className={`text-[10px] font-mono border-b ${isPrintColor ? 'border-slate-700 bg-slate-50 text-slate-900' : 'border-black text-black'}`}>
+              <td className={`p-1.5 border-r font-bold ${isPrintColor ? 'border-slate-700' : 'border-black'}`}>
+                کد فرم: {permit.formCode || 'F-HS-04-00'}
+              </td>
+              <td className={`p-1.5 border-r font-bold ${isPrintColor ? 'border-slate-700' : 'border-black'}`}>
+                شماره پرمیت: <span className="font-black text-red-700">{permit.id}</span> | شماره سریال: {permit.serialNumber || '---'}
+              </td>
+              <td className="p-1.5 font-bold">ویرایش: ۰۳ | صفحه: ۱ از ۱</td>
             </tr>
           </tbody>
         </table>
 
         {/* Section 1: اطلاعات عمومی */}
-        <div className="border border-black mb-3">
-          <div className="bg-gray-200 p-1 font-bold border-b border-black text-right flex items-center justify-between">
-            <span>۱. اطلاعات عمومی:</span>
-            <span className="font-normal text-[11px]">
-              آیا فعالیت تاکنون حادثه‌ای داشته است؟ {permit.hasIncidentHistory ? 'بله ☒' : 'خیر ☐'} {permit.incidentCause ? `(علت: ${permit.incidentCause})` : ''}
+        <div className={`border mb-2.5 bg-white ${isPrintColor ? 'border-slate-700' : 'border-black text-black'}`}>
+          <div className={`p-1.5 font-bold border-b text-right flex items-center justify-between text-[11px] ${
+            isPrintColor 
+              ? 'bg-slate-100 border-slate-700 text-slate-950' 
+              : 'bg-gray-200 text-black border-black'
+          }`}>
+            <span className="font-black">۱. اطلاعات عمومی فعالیت و موقعیت استقرار:</span>
+            <span className="font-bold text-[10px]">
+              سابقه حادثه در فعالیت مشابه: {permit.hasIncidentHistory ? 'بله ☒' : 'خیر ☐'} {permit.incidentCause ? `(${permit.incidentCause})` : ''}
             </span>
           </div>
 
-          <div className="grid grid-cols-5 text-center border-b border-black font-bold divide-x divide-x-reverse divide-black text-[11px]">
-            <div className="p-1">۱-۱ ناحیه: {permit.area || '---'}</div>
-            <div className="p-1">۱-۲ واحد: {permit.unit || '---'}</div>
-            <div className="p-1">۱-۳ قسمت: {permit.section || '---'}</div>
-            <div className="p-1">۱-۴ تجهیز: {permit.equipmentCode || '---'}</div>
-            <div className="p-1">۱-۵ شماره دستور کار: {permit.workOrderNumber || '---'}</div>
+          <div className={`grid grid-cols-5 text-center border-b font-bold divide-x divide-x-reverse text-[10px] p-1.5 ${
+            isPrintColor 
+              ? 'border-slate-300 divide-slate-300 bg-slate-50 text-slate-900' 
+              : 'border-black divide-black bg-white text-black'
+          }`}>
+            <div>۱-۱ ناحیه: {permit.area || '---'}</div>
+            <div>۱-۲ واحد: {permit.unit || '---'}</div>
+            <div>۱-۳ قسمت: {permit.section || '---'}</div>
+            <div>۱-۴ تجهیز: {permit.equipmentCode || '---'}</div>
+            <div>۱-۵ شماره دستور کار: {permit.workOrderNumber || '---'}</div>
           </div>
 
-          <div className="p-2 border-b border-black">
+          <div className={`p-2 border-b text-[11px] ${isPrintColor ? 'border-slate-300 text-slate-950 bg-white' : 'border-black text-black'}`}>
             <strong>۱-۶ شرح دقیق کار:</strong> {permit.description} (مکان: {permit.location})
           </div>
 
-          <div className="p-2 flex justify-between items-center text-[11px]">
-            <div><strong>۱-۷ نام شرکت / پیمانکار:</strong> {permit.companyName || permit.requestedBy}</div>
+          <div className={`p-1.5 flex justify-between items-center text-[10px] font-bold ${
+            isPrintColor ? 'bg-slate-50 text-slate-900' : 'text-black'
+          }`}>
+            <div><strong>۱-۷ نام شرکت / واحد متقاضی:</strong> {permit.companyName || permit.applicantDepartment || permit.requestedBy}</div>
             <div><strong>عنوان کار:</strong> {permit.title}</div>
+            <div><strong>سرپرست کار:</strong> {permit.requestedBy}</div>
           </div>
         </div>
 
         {/* Section 2: اعتبار مجوز */}
-        <div className="border border-black mb-3">
-          <div className="bg-gray-200 p-1 font-bold border-b border-black text-right">
-            ۲. اعتبار مجوز کار:
+        <div className={`border mb-2.5 bg-white ${isPrintColor ? 'border-slate-700' : 'border-black text-black'}`}>
+          <div className={`p-1.5 font-bold border-b text-right text-[11px] ${
+            isPrintColor 
+              ? 'bg-slate-100 border-slate-700 text-slate-950' 
+              : 'bg-gray-200 text-black border-black'
+          }`}>
+            <span className="font-black">۲. اعتبار و زمان‌بندی مجوز (تقویم خورشیدی):</span>
           </div>
-          <div className="p-2 flex justify-around text-xs font-mono font-bold">
+          <div className={`p-2 flex justify-around text-xs font-mono font-bold ${
+            isPrintColor ? 'bg-emerald-50/40 text-emerald-950' : 'text-black'
+          }`}>
             <div>تاریخ صدور: {formatDate(permit.createdAt)}</div>
             <div>از ساعت: {formatDate(permit.startTime)}</div>
             <div>تا ساعت: {formatDate(permit.endTime)}</div>
-            {permit.extendedUntil && <div className="text-blue-800">تمدید شده تا: {formatDate(permit.extendedUntil)}</div>}
+            {permit.extendedUntil && <div className={`font-black ${isPrintColor ? 'text-rose-800' : 'text-black'}`}>تمدید شده تا: {formatDate(permit.extendedUntil)}</div>}
           </div>
         </div>
 
         {/* Section 3: کنترلهای ایمنی */}
-        <div className="border border-black mb-3">
-          <div className="bg-gray-200 p-1 font-bold border-b border-black text-right">
-            ۳. کنترلهای ایمنی
+        <div className={`border mb-2.5 bg-white ${isPrintColor ? 'border-slate-700' : 'border-black text-black'}`}>
+          <div className={`p-1.5 font-bold border-b text-right text-[11px] ${
+            isPrintColor 
+              ? 'bg-slate-100 border-slate-700 text-slate-950' 
+              : 'bg-gray-200 text-black border-black'
+          }`}>
+            <span className="font-black">۳. چک‌لیست مخاطرات و تجهیزات ایمنی الزامی (PPE):</span>
           </div>
 
           {/* 3-1 Hazards */}
-          <div className="p-2 border-b border-black">
-            <div className="font-bold mb-1 text-[#ff4d00]">۳-۱. خطرات مربوط به فعالیت و محیط کار (چک‌لیست انتخاب شده):</div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1 text-[11px]">
+          <div className={`p-2 border-b ${isPrintColor ? 'border-slate-300' : 'border-black'}`}>
+            <div className="font-black mb-1.5 text-[10px] text-slate-900">۳-۱. خطرات مربوط به فعالیت و محیط کار:</div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1 text-[10px]">
               {permit.hazards && permit.hazards.length > 0 ? (
                 permit.hazards.map((h, i) => (
-                  <div key={i} className="flex items-center gap-1 font-bold bg-amber-50 p-1 border border-amber-200">
-                    <span className="text-green-700 font-black">✓</span>
+                  <div key={i} className={`flex items-center gap-1 font-bold p-1 border rounded-sm ${
+                    isPrintColor ? 'bg-amber-50 border-amber-300 text-amber-950' : 'bg-white border-black text-black'
+                  }`}>
+                    <span className="text-emerald-700 font-black">✓</span>
                     <span className="truncate">{h}</span>
                   </div>
                 ))
               ) : (
-                <div className="text-gray-500">خطر ویژه‌ای علامت زده نشده است</div>
+                <div className="text-slate-500 font-medium">خطر ویژه‌ای علامت زده نشده است</div>
               )}
             </div>
           </div>
 
           {/* 3-2 PPE */}
-          <div className="p-2 border-b border-black">
-            <div className="font-bold mb-1 text-[#ff4d00]">۳-۲. لوازم و تجهیزات ایمنی مورد نیاز (PPE):</div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1 text-[11px]">
+          <div className={`p-2 border-b ${isPrintColor ? 'border-slate-300' : 'border-black'}`}>
+            <div className="font-black mb-1.5 text-[10px] text-slate-900">۳-۲. لوازم و تجهیزات حفاظت فردی مورد نیاز (PPE):</div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1 text-[10px]">
               {permit.ppe && permit.ppe.length > 0 ? (
                 permit.ppe.map((p, i) => (
-                  <div key={i} className="flex items-center gap-1 font-bold bg-blue-50 p-1 border border-blue-200">
-                    <span className="text-blue-700 font-black">✓</span>
+                  <div key={i} className={`flex items-center gap-1 font-bold p-1 border rounded-sm ${
+                    isPrintColor ? 'bg-sky-50 border-sky-300 text-sky-950' : 'bg-white border-black text-black'
+                  }`}>
+                    <span className="text-sky-700 font-black">✓</span>
                     <span className="truncate">{p}</span>
                   </div>
                 ))
               ) : (
-                <div className="text-gray-500">تجهیزات عمومی سایت</div>
+                <div className="text-slate-500 font-medium">تجهیزات عمومی سایت (کلاه، کفش، لباس کار)</div>
               )}
             </div>
           </div>
 
           {/* Energy Sources & Sub permits */}
-          <div className="p-2 grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px]">
-            <div className="border border-gray-300 p-2">
+          <div className="p-2 grid grid-cols-1 md:grid-cols-2 gap-2 text-[10px]">
+            <div className={`border p-1.5 rounded-sm ${isPrintColor ? 'border-slate-300 bg-slate-50' : 'border-black'}`}>
               <strong>محل تامین منابع انرژی:</strong>
-              <div className="flex flex-wrap gap-2 mt-1">
+              <div className="flex flex-wrap gap-1.5 mt-1 font-bold">
                 {(permit.energySourcesSupply || ['برق', 'هوا']).map(s => (
-                  <span key={s} className="bg-gray-100 px-2 py-0.5 border border-gray-300 font-bold">☑ {s}</span>
+                  <span key={s} className={`px-1.5 py-0.5 border text-[10px] ${
+                    isPrintColor ? 'bg-white border-slate-300 text-slate-800' : 'bg-white border-black text-black'
+                  }`}>☑ {s}</span>
                 ))}
               </div>
             </div>
-            <div className="border border-gray-300 p-2">
+            <div className={`border p-1.5 rounded-sm ${isPrintColor ? 'border-slate-300 bg-slate-50' : 'border-black'}`}>
               <strong>دستورالعمل‌ها / مجوزهای مکمل:</strong>
-              <div className="flex flex-wrap gap-2 mt-1">
+              <div className="flex flex-wrap gap-1.5 mt-1 font-bold">
                 {(permit.subPermits || permit.workTypes || []).map(s => (
-                  <span key={s} className="bg-amber-100 px-2 py-0.5 border border-amber-300 font-bold">☑ {s}</span>
+                  <span key={s} className={`px-1.5 py-0.5 border text-[10px] ${
+                    isPrintColor ? 'bg-amber-100/70 border-amber-300 text-amber-950' : 'bg-white border-black text-black'
+                  }`}>☑ {s}</span>
                 ))}
               </div>
             </div>
@@ -838,74 +939,80 @@ export default function PermitDetails({
         </div>
 
         {/* Section 4: LOTO */}
-        <div className="border border-black mb-3">
-          <div className="bg-gray-200 p-1 font-bold border-b border-black text-right flex justify-between items-center">
-            <span>۴. ایزولاسیون و کنترل انرژی‌های خطرناک (LOTO):</span>
-            <span className="font-bold">
-              {permit.loto?.required ? 'نیازمند LOTO ✅' : 'عدم نیاز به LOTO ❌'}
+        <div className={`border mb-2.5 bg-white ${isPrintColor ? 'border-slate-700' : 'border-black text-black'}`}>
+          <div className={`p-1.5 font-bold border-b text-right flex justify-between items-center text-[11px] ${
+            isPrintColor 
+              ? 'bg-slate-100 border-slate-700 text-slate-950' 
+              : 'bg-gray-200 text-black border-black'
+          }`}>
+            <span className="font-black">۴. ایزولاسیون و سیستم قفل و تگ ایمنی (LOTO):</span>
+            <span className="font-black text-[10px]">
+              {permit.loto?.required ? 'نیازمند LOTO ☒' : 'عدم نیاز به LOTO ☐'}
             </span>
           </div>
 
           {permit.loto?.required && (
-            <div className="p-2 text-[11px] space-y-2">
-              <div className="grid grid-cols-3 gap-2 border-b border-gray-300 pb-1 font-bold">
+            <div className="p-2 text-[10px] space-y-1.5">
+              <div className={`grid grid-cols-3 gap-2 border p-1.5 font-bold rounded-sm font-mono ${
+                isPrintColor ? 'bg-red-50/70 border-red-200 text-red-950' : 'bg-white border-black text-black'
+              }`}>
                 <div>تجهیز: {permit.loto.equipment}</div>
                 <div>شماره قفل: {permit.loto.lockNumber}</div>
                 <div>کارت‌های ایمنی: {permit.loto.safetyCardNumbers || '---'}</div>
               </div>
-              <div>
-                <strong>نقاط ایزولاسیون تایید شده:</strong>
-                <ul className="list-disc list-inside mt-0.5 space-y-0.5">
-                  {permit.loto.isolationPoints?.map((ip, i) => (
-                    <li key={i}>{ip}</li>
-                  ))}
-                </ul>
-              </div>
+              {permit.loto.isolationPoints && permit.loto.isolationPoints.length > 0 && (
+                <div className="text-[10px]">
+                  <strong>نقاط ایزولاسیون تایید شده:</strong> {permit.loto.isolationPoints.join(' | ')}
+                </div>
+              )}
             </div>
           )}
         </div>
 
         {/* Section 5: Declarations & Work Crew Table */}
-        <div className="border border-black mb-3">
-          <div className="bg-gray-200 p-1 font-bold border-b border-black text-right">
-            ۵. اظهارنامه‌ها و لیست اعضای گروه اجرایی
+        <div className={`border mb-2.5 bg-white ${isPrintColor ? 'border-slate-700' : 'border-black text-black'}`}>
+          <div className={`p-1.5 font-bold border-b text-right text-[11px] ${
+            isPrintColor 
+              ? 'bg-slate-100 border-slate-700 text-slate-950' 
+              : 'bg-gray-200 text-black border-black'
+          }`}>
+            <span className="font-black">۵. اظهارنامه‌ها و لیست اعضای گروه اجرایی:</span>
           </div>
 
-          <div className="p-2 border-b border-black text-[11px] leading-relaxed">
+          <div className={`p-2 border-b text-[10px] leading-relaxed ${isPrintColor ? 'border-slate-300' : 'border-black'}`}>
             <strong>اظهارنامه سرپرست گروه اجرایی:</strong> اینجانب <span className="underline font-bold">{permit.requestedBy}</span> به شماره پرسنلی/کارت <span className="underline font-mono font-bold">{permit.supervisorPersonnelCode || '---'}</span>، کلیه مخاطرات و دستورالعمل‌های انجام فعالیت را برای پرسنل تشریح نموده و متعهد می‌گردم بر نحوه فعالیت به‌صورت ایمن نظارت نمایم.
           </div>
 
           {/* Crew table */}
           <div className="p-2">
-            <div className="font-bold mb-1 text-[11px]">جدول پرسنل مجری (گروه اجرایی):</div>
-            <table className="w-full border border-black text-center text-[10px] border-collapse">
+            <table className="w-full border text-center text-[10px] border-collapse border-slate-400">
               <thead>
-                <tr className="bg-gray-100 border-b border-black font-bold">
-                  <th className="p-1 border-r border-black w-10">ردیف</th>
-                  <th className="p-1 border-r border-black">نام و نام خانوادگی</th>
-                  <th className="p-1 border-r border-black">شماره پرسنلی</th>
-                  <th className="p-1 border-r border-black">شماره تماس</th>
-                  <th className="p-1">امضا</th>
+                <tr className="bg-slate-100 font-black border-b border-slate-400">
+                  <th className="p-1 border-r border-slate-400 w-10">ردیف</th>
+                  <th className="p-1 border-r border-slate-400">نام و نام خانوادگی</th>
+                  <th className="p-1 border-r border-slate-400">شماره پرسنلی</th>
+                  <th className="p-1 border-r border-slate-400">شماره تماس</th>
+                  <th className="p-1">امضای تایید</th>
                 </tr>
               </thead>
               <tbody>
                 {permit.workCrew && permit.workCrew.length > 0 ? (
                   permit.workCrew.map((member, idx) => (
-                    <tr key={member.id} className="border-b border-gray-300">
-                      <td className="p-1 border-r border-black font-mono">{idx + 1}</td>
-                      <td className="p-1 border-r border-black font-bold">{member.fullName}</td>
-                      <td className="p-1 border-r border-black font-mono">{member.personnelCode || '---'}</td>
-                      <td className="p-1 border-r border-black font-mono">{member.phone || '---'}</td>
-                      <td className="p-1 text-gray-400">تایید شده</td>
+                    <tr key={member.id} className="border-b border-slate-300">
+                      <td className="p-1 border-r border-slate-300 font-mono">{idx + 1}</td>
+                      <td className="p-1 border-r border-slate-300 font-bold">{member.fullName}</td>
+                      <td className="p-1 border-r border-slate-300 font-mono">{member.personnelCode || '---'}</td>
+                      <td className="p-1 border-r border-slate-300 font-mono">{member.phone || '---'}</td>
+                      <td className="p-1 text-emerald-700 font-bold">تایید و ابلاغ شد ✓</td>
                     </tr>
                   ))
                 ) : (
-                  <tr>
-                    <td className="p-1 border-r border-black font-mono">۱</td>
-                    <td className="p-1 border-r border-black font-bold">{permit.requestedBy}</td>
-                    <td className="p-1 border-r border-black font-mono">{permit.supervisorPersonnelCode || '---'}</td>
-                    <td className="p-1 border-r border-black font-mono">{permit.supervisorPhone || '---'}</td>
-                    <td className="p-1 text-gray-400">تایید شده</td>
+                  <tr className="border-b border-slate-300">
+                    <td className="p-1 border-r border-slate-300 font-mono">۱</td>
+                    <td className="p-1 border-r border-slate-300 font-bold">{permit.requestedBy}</td>
+                    <td className="p-1 border-r border-slate-300 font-mono">{permit.supervisorPersonnelCode || 'DS-2041'}</td>
+                    <td className="p-1 border-r border-slate-300 font-mono">{permit.supervisorPhone || '---'}</td>
+                    <td className="p-1 text-emerald-700 font-bold">تایید و ابلاغ شد ✓</td>
                   </tr>
                 )}
               </tbody>
@@ -914,155 +1021,165 @@ export default function PermitDetails({
         </div>
 
         {/* Section 6: Approvals & 3 Formal Signatures Stages */}
-        <div className="border border-black p-3 bg-gray-50">
-          <div className="text-[11px] font-bold text-gray-800 border-b border-gray-400 pb-1.5 mb-2 text-right">
-            تاییدیه، تعهدات و امضاهای دیجیتال ۳ مرحله‌ای پرمیت (به ترتیب گردش کار):
+        <div className={`border mb-2.5 p-2.5 bg-white ${isPrintColor ? 'border-slate-700' : 'border-black text-black'}`}>
+          <div className={`text-[11px] font-black border-b pb-1.5 mb-2 text-right ${
+            isPrintColor ? 'text-slate-950 border-slate-300' : 'text-black border-black'
+          }`}>
+            ۶. تاییدیه، تعهدات و امضاهای دیجیتال ۳ مرحله‌ای پرمیت (به ترتیب گردش کار):
           </div>
           <div className="grid grid-cols-3 gap-3 text-center text-xs">
             {/* Stage 1: Applicant */}
-            <div className="border-r border-gray-300 pr-2 flex flex-col justify-between h-32">
+            <div className={`border-r pr-2 flex flex-col justify-between h-28 ${
+              isPrintColor ? 'border-slate-300 text-slate-900' : 'border-black text-black'
+            }`}>
               <div>
-                <div className="font-bold text-[11px] text-[#ff4d00]">مرحله ۱: درخواست واحد متقاضی</div>
-                <div className="text-[10px] text-gray-600 font-bold">{permit.applicantDepartment || 'واحد تولید/نت/برق'}</div>
-                <div className="font-bold mt-1 text-[11px]">{permit.applicantSignedBy || permit.requestedBy}</div>
-                <div className="text-[9px] text-gray-500 font-mono">کد: {permit.supervisorPersonnelCode || 'DS-2041'}</div>
+                <div className="font-black text-[10px] text-slate-800">مرحله ۱: درخواست واحد متقاضی</div>
+                <div className="text-[10px] text-slate-600 font-bold">{permit.applicantDepartment || 'واحد متقاضی'}</div>
+                <div className="font-bold mt-0.5 text-[11px]">{permit.applicantSignedBy || permit.requestedBy}</div>
+                <div className="text-[9px] text-slate-500 font-mono">کد: {permit.supervisorPersonnelCode || 'DS-2041'}</div>
               </div>
-              <div className="my-1 border-t border-dashed border-gray-300 pt-1">
+              <div className={`my-1 border-t border-dashed pt-1 ${isPrintColor ? 'border-slate-300' : 'border-black'}`}>
                 {(permit.applicantSignature || permit.productionSignature) ? (
                   <div className="flex flex-col items-center">
-                    <img src={permit.applicantSignature || permit.productionSignature} alt="امضاء متقاضی" className="h-10 object-contain" />
-                    <span className="text-[8px] font-mono text-gray-500">{formatDate(permit.applicantSignedAt)}</span>
+                    <img src={permit.applicantSignature || permit.productionSignature} alt="امضاء متقاضی" className="h-8 object-contain" />
+                    <span className="text-[8px] font-mono text-slate-500">{formatDate(permit.applicantSignedAt)}</span>
                   </div>
                 ) : (
-                  <div className="text-[10px] text-gray-400 font-bold py-2">در انتظار امضای مرحله ۱</div>
+                  <div className="text-[9px] text-amber-700 font-bold py-1">در انتظار امضای مرحله ۱</div>
                 )}
               </div>
             </div>
 
             {/* Stage 2: Issuer / Shift Foreman */}
-            <div className="border-r border-gray-300 pr-2 flex flex-col justify-between h-32">
+            <div className={`border-r pr-2 flex flex-col justify-between h-28 ${
+              isPrintColor ? 'border-slate-300 text-slate-900' : 'border-black text-black'
+            }`}>
               <div>
-                <div className="font-bold text-[11px] text-amber-700">مرحله ۲: صادرکننده / فورمن شیفت</div>
-                <div className="text-[10px] text-gray-600 font-bold">سرپرستی بهره‌برداری</div>
-                <div className="font-bold mt-1 text-[11px]">{permit.issuedBy || 'مسئول شیفت بهره‌برداری'}</div>
-                <div className="text-[9px] text-gray-500 font-mono">تلفن: {permit.issuedByPhone || 'داخلی ۳۰۱۲'}</div>
+                <div className="font-black text-[10px] text-indigo-900">مرحله ۲: صادرکننده / فورمن شیفت</div>
+                <div className="text-[10px] text-slate-600 font-bold">سرپرستی بهره‌برداری</div>
+                <div className="font-bold mt-0.5 text-[11px]">{permit.issuedBy || 'مسئول شیفت بهره‌برداری'}</div>
+                <div className="text-[9px] text-slate-500 font-mono">تلفن: {permit.issuedByPhone || 'داخلی ۳۰۱۲'}</div>
               </div>
-              <div className="my-1 border-t border-dashed border-gray-300 pt-1">
+              <div className={`my-1 border-t border-dashed pt-1 ${isPrintColor ? 'border-slate-300' : 'border-black'}`}>
                 {permit.foremanSignature ? (
                   <div className="flex flex-col items-center">
-                    <img src={permit.foremanSignature} alt="امضاء صادرکننده" className="h-10 object-contain" />
-                    <span className="text-[8px] font-mono text-gray-500">{formatDate(permit.foremanSignedAt)}</span>
+                    <img src={permit.foremanSignature} alt="امضاء صادرکننده" className="h-8 object-contain" />
+                    <span className="text-[8px] font-mono text-indigo-800">{formatDate(permit.foremanSignedAt)}</span>
                   </div>
                 ) : (
-                  <div className="text-[10px] text-gray-400 font-bold py-2">در انتظار امضای مرحله ۲</div>
+                  <div className="text-[9px] text-amber-700 font-bold py-1">در انتظار امضای مرحله ۲</div>
                 )}
               </div>
             </div>
 
             {/* Stage 3: HSE Officer */}
-            <div className="flex flex-col justify-between h-32">
+            <div className={`flex flex-col justify-between h-28 ${isPrintColor ? 'text-slate-900' : 'text-black'}`}>
               <div>
-                <div className="font-bold text-[11px] text-emerald-700">مرحله ۳: تاییدیه نهایی واحد HSE</div>
-                <div className="text-[10px] text-gray-600 font-bold">مدیریت ایمنی و بهداشت</div>
-                <div className="font-bold mt-1 text-[11px]">{permit.hseApprovedBy || 'کارشناس مسئول HSE'}</div>
-                <div className="text-[9px] text-gray-500 font-mono">تایید و سنجش گازها</div>
+                <div className="font-black text-[10px] text-emerald-900">مرحله ۳: تاییدیه نهایی واحد HSE</div>
+                <div className="text-[10px] text-slate-600 font-bold">مدیریت ایمنی و بهداشت</div>
+                <div className="font-bold mt-0.5 text-[11px]">{permit.hseApprovedBy || 'کارشناس مسئول HSE'}</div>
+                <div className="text-[9px] text-slate-500 font-mono">داخلی: ۳۵۱۴</div>
               </div>
-              <div className="my-1 border-t border-dashed border-gray-300 pt-1">
+              <div className={`my-1 border-t border-dashed pt-1 ${isPrintColor ? 'border-slate-300' : 'border-black'}`}>
                 {permit.hseSignature ? (
                   <div className="flex flex-col items-center">
-                    <img src={permit.hseSignature} alt="امضاء HSE" className="h-10 object-contain" />
-                    <span className="text-[8px] font-mono text-gray-500">{formatDate(permit.hseApprovedAt)}</span>
+                    <img src={permit.hseSignature} alt="امضاء HSE" className="h-8 object-contain" />
+                    <span className="text-[8px] font-mono text-emerald-800">{formatDate(permit.hseApprovedAt)}</span>
                   </div>
                 ) : (
-                  <div className="text-[10px] text-gray-400 font-bold py-2">در انتظار امضای مرحله ۳ (تایید نهایی)</div>
+                  <div className="text-[9px] text-amber-700 font-bold py-1">در انتظار تایید نهایی HSE</div>
                 )}
               </div>
             </div>
           </div>
         </div>
 
-        {/* Section 7: بستن و اختتام مجوز کار (پایان کار، نظافت و تحویل و تحول) */}
-        <div className="border border-black mb-3 mt-3">
-          <div className="bg-gray-200 p-1 font-bold border-b border-black text-right flex items-center justify-between">
-            <span>۷. بستن و اختتام مجوز کار (تحویل، نظافت و ایمن‌سازی محیط و تجهیز):</span>
-            <span className="font-mono text-[10px]">
-              وضعیت: {permit.status === 'CLOSED' ? 'بسته شد (CLOSED) ☒' : (permit.status === 'EXPIRED' ? 'منقضی شده (EXPIRED) ☒' : 'جاری / در دست اقدام ☐')}
+        {/* Section 7: بستن و اختتام مجوز کار */}
+        <div className={`border mb-2.5 bg-white ${isPrintColor ? 'border-slate-700' : 'border-black text-black'}`}>
+          <div className={`p-1.5 font-bold border-b text-right flex items-center justify-between text-[11px] ${
+            isPrintColor 
+              ? 'bg-slate-100 border-slate-700 text-slate-950' 
+              : 'bg-gray-200 text-black border-black'
+          }`}>
+            <span className="font-black">۷. بستن و اختتام مجوز کار (تحویل، نظافت و ایمن‌سازی محیط و تجهیز):</span>
+            <span className="font-bold text-[10px]">
+              {permit.status === 'CLOSED' ? 'مجوز مختومه شد (CLOSED) ☒' : (permit.status === 'EXPIRED' ? 'منقضی شده (EXPIRED) ☒' : 'جاری / در دست اقدام ☐')}
             </span>
           </div>
 
-          <div className="p-2 border-b border-black text-[11px] grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className={`p-2 border-b text-[10px] grid grid-cols-2 sm:grid-cols-4 gap-2 font-bold ${isPrintColor ? 'border-slate-300' : 'border-black'}`}>
             <div>
-              <strong>علت اختتام:</strong> {permit.closureReason || (permit.status === 'CLOSED' ? 'اتمام کار' : (isTimeExpired ? 'انقضای مهلت' : 'در دست اقدام'))}
+              علت اختتام: {permit.closureReason || (permit.status === 'CLOSED' ? 'اتمام کار' : (isTimeExpired ? 'انقضای مهلت' : 'در دست اقدام'))}
             </div>
             <div>
-              <strong>نظافت و پاکسازی محیط:</strong> {permit.closureHousekeepingChecked ? 'بله ☒' : '---'}
+              نظافت محیط: {permit.closureHousekeepingChecked ? 'تایید ☒' : '---'}
             </div>
             <div>
-              <strong>جمع‌آوری ابزارآلات:</strong> {permit.closureToolsRemoved ? 'بله ☒' : '---'}
+              جمع‌آوری ابزارآلات: {permit.closureToolsRemoved ? 'تایید ☒' : '---'}
             </div>
             <div>
-              <strong>بازگشایی قفل LOTO:</strong> {permit.closureLotoRemoved ? 'بله ☒' : (permit.loto?.required ? 'خیر ☐' : 'عدم نیاز')}
+              بازگشایی LOTO: {permit.closureLotoRemoved ? 'انجام شد ☒' : (permit.loto?.required ? 'خیر ☐' : 'عدم نیاز')}
             </div>
           </div>
 
           {permit.closureNotes && (
-            <div className="p-2 border-b border-black text-[10px] bg-gray-50">
+            <div className={`p-2 border-b text-[10px] ${isPrintColor ? 'border-slate-300 bg-slate-50' : 'border-black bg-gray-50'}`}>
               <strong>توضیحات و گزارش تحویل:</strong> {permit.closureNotes}
             </div>
           )}
 
           {/* 3 Closure Signatures */}
-          <div className="p-2 grid grid-cols-3 gap-3 text-center text-[10px] bg-gray-50">
+          <div className="p-2 grid grid-cols-3 gap-3 text-center text-[10px]">
             {/* 1. Applicant Handover */}
-            <div className="border-r border-gray-300 pr-1 flex flex-col justify-between h-24">
+            <div className="border-r border-slate-300 pr-1 flex flex-col justify-between h-20">
               <div>
-                <div className="font-bold text-[#ff4d00]">تحویل‌دهنده (سرپرست متقاضی)</div>
-                <div className="text-gray-600">{permit.closureApplicantSignedBy || permit.requestedBy || 'سرپرست متقاضی'}</div>
+                <div className="font-bold text-slate-800">تحویل‌دهنده (سرپرست متقاضی)</div>
+                <div className="text-slate-600 text-[9px]">{permit.closureApplicantSignedBy || permit.requestedBy || 'سرپرست متقاضی'}</div>
               </div>
-              <div className="border-t border-dashed border-gray-300 pt-0.5">
+              <div className="border-t border-dashed border-slate-300 pt-0.5">
                 {permit.closureApplicantSignature ? (
                   <div className="flex flex-col items-center">
-                    <img src={permit.closureApplicantSignature} alt="امضای تحویل متقاضی" className="h-8 object-contain" />
-                    <span className="text-[8px] font-mono text-gray-500">{formatDate(permit.closureApplicantSignedAt || permit.closedAt)}</span>
+                    <img src={permit.closureApplicantSignature} alt="امضای تحویل متقاضی" className="h-6 object-contain" />
+                    <span className="text-[8px] font-mono text-slate-500">{formatDate(permit.closureApplicantSignedAt || permit.closedAt)}</span>
                   </div>
                 ) : (
-                  <div className="text-gray-400 font-bold py-1">امضا در زمان اختتام</div>
+                  <div className="text-slate-400 font-bold py-1">امضا در زمان اختتام</div>
                 )}
               </div>
             </div>
 
             {/* 2. Shift Foreman Receiver */}
-            <div className="border-r border-gray-300 pr-1 flex flex-col justify-between h-24">
+            <div className="border-r border-slate-300 pr-1 flex flex-col justify-between h-20">
               <div>
-                <div className="font-bold text-amber-700">تحویل‌گیرنده (مسئول شیفت)</div>
-                <div className="text-gray-600">{permit.closureForemanSignedBy || permit.issuedBy || 'مسئول شیفت بهره‌برداری'}</div>
+                <div className="font-bold text-slate-800">تحویل‌گیرنده (مسئول شیفت)</div>
+                <div className="text-slate-600 text-[9px]">{permit.closureForemanSignedBy || permit.issuedBy || 'مسئول شیفت بهره‌برداری'}</div>
               </div>
-              <div className="border-t border-dashed border-gray-300 pt-0.5">
+              <div className="border-t border-dashed border-slate-300 pt-0.5">
                 {permit.closureForemanSignature ? (
                   <div className="flex flex-col items-center">
-                    <img src={permit.closureForemanSignature} alt="امضای تحویل شیفت" className="h-8 object-contain" />
-                    <span className="text-[8px] font-mono text-gray-500">{formatDate(permit.closureForemanSignedAt || permit.closedAt)}</span>
+                    <img src={permit.closureForemanSignature} alt="امضای تحویل شیفت" className="h-6 object-contain" />
+                    <span className="text-[8px] font-mono text-slate-500">{formatDate(permit.closureForemanSignedAt || permit.closedAt)}</span>
                   </div>
                 ) : (
-                  <div className="text-gray-400 font-bold py-1">امضا در زمان اختتام</div>
+                  <div className="text-slate-400 font-bold py-1">امضا در زمان اختتام</div>
                 )}
               </div>
             </div>
 
             {/* 3. HSE Final Signoff */}
-            <div className="flex flex-col justify-between h-24">
+            <div className="flex flex-col justify-between h-20">
               <div>
-                <div className="font-bold text-emerald-700">تایید نهایی و بایگانی (HSE)</div>
-                <div className="text-gray-600">{permit.closureHseSignedBy || permit.hseApprovedBy || 'کارشناس HSE'}</div>
+                <div className="font-bold text-slate-800">تایید نهایی و بایگانی (HSE)</div>
+                <div className="text-slate-600 text-[9px]">{permit.closureHseSignedBy || permit.hseApprovedBy || 'کارشناس HSE'}</div>
               </div>
-              <div className="border-t border-dashed border-gray-300 pt-0.5">
+              <div className="border-t border-dashed border-slate-300 pt-0.5">
                 {permit.closureHseSignature ? (
                   <div className="flex flex-col items-center">
-                    <img src={permit.closureHseSignature} alt="امضای بستن HSE" className="h-8 object-contain" />
-                    <span className="text-[8px] font-mono text-gray-500">{formatDate(permit.closureHseSignedAt || permit.closedAt)}</span>
+                    <img src={permit.closureHseSignature} alt="امضای بستن HSE" className="h-6 object-contain" />
+                    <span className="text-[8px] font-mono text-slate-500">{formatDate(permit.closureHseSignedAt || permit.closedAt)}</span>
                   </div>
                 ) : (
-                  <div className="text-gray-400 font-bold py-1">امضا در زمان اختتام</div>
+                  <div className="text-slate-400 font-bold py-1">امضا در زمان اختتام</div>
                 )}
               </div>
             </div>
@@ -1071,25 +1188,32 @@ export default function PermitDetails({
 
         {/* Cancelation stamp */}
         {permit.status === 'CANCELLED' && (
-          <div className="mt-4 border-2 border-red-600 bg-red-50 p-3 text-red-900 font-bold text-center rotate-[-1deg]">
-            <div className="text-xl mb-1">مجوز ابطال گردیده است</div>
+          <div className="mt-3 border-2 border-red-600 bg-red-50 p-2 text-red-900 font-bold text-center">
+            <div className="text-sm mb-0.5">مجوز ابطال گردیده است</div>
             <div className="text-xs">دلیل: {permit.cancellationReason} | زمان: {formatDate(permit.cancellationTime)}</div>
           </div>
         )}
 
         {/* Attachments section */}
         {permit.attachments && permit.attachments.length > 0 && (
-          <div className="mt-6 pt-4 border-t border-black">
+          <div className="mt-4 pt-3 border-t border-slate-400">
             <div className="font-bold text-xs mb-2">پیوست‌ها و تصاویر ثبت شده:</div>
             <div className="grid grid-cols-3 gap-3">
               {permit.attachments.map((imgUrl, idx) => (
-                <div key={idx} className="border border-black aspect-[4/3] overflow-hidden">
+                <div key={idx} className="border border-slate-400 aspect-[4/3] overflow-hidden">
                   <img src={imgUrl} alt={`پیوست ${idx + 1}`} className="w-full h-full object-cover" />
                 </div>
               ))}
             </div>
           </div>
         )}
+
+        {/* Footer Note */}
+        <div className={`mt-2 text-[9px] text-center font-vazir border-t pt-1 ${
+          isPrintColor ? 'text-slate-500 border-slate-300' : 'text-gray-500 border-gray-400'
+        }`}>
+          نسخه رسمی کاغذی پرمیت - صادر شده توسط سامانه یکپارچه مدیریت مجوزهای انجام کار (PTW) گروه صنعتی دانیال استیل
+        </div>
 
         {/* permit_approvals Audit Log Table (Official Approval Records) */}
         {permit.approvals && permit.approvals.length > 0 && (

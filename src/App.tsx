@@ -18,6 +18,7 @@ import NotificationCenterModal from './components/NotificationCenterModal';
 import LoginModal from './components/LoginModal';
 import UserManagerModal from './components/UserManagerModal';
 import DeveloperAuthModal from './components/DeveloperAuthModal';
+import BlankPermitPrintModal from './components/BlankPermitPrintModal';
 import { formatJalali, formatJalaliTime } from './utils/dateUtils';
 import { 
   ShieldCheck, 
@@ -34,7 +35,9 @@ import {
   CheckCircle2,
   Server,
   Radio,
-  Code
+  Code,
+  FileText,
+  Printer
 } from 'lucide-react';
 import { UserRole } from './types';
 import FleetManagerApp from './fleet/FleetManagerApp';
@@ -105,6 +108,7 @@ export default function App() {
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showUserManagerModal, setShowUserManagerModal] = useState(false);
   const [showDeveloperModal, setShowDeveloperModal] = useState(false);
+  const [showBlankPermitModal, setShowBlankPermitModal] = useState(false);
   const [developerAccessGranted, setDeveloperAccessGranted] = useState(false);
   const [now, setNow] = useState(new Date());
 
@@ -275,6 +279,16 @@ export default function App() {
           >
             <Users className="w-3.5 h-3.5 text-[#00ffaa]" />
             <span className="hidden sm:inline">لیست صاحبان امضا ({usersList.length})</span>
+          </button>
+
+          {/* Quick Blank Form Download Button */}
+          <button
+            onClick={() => setShowBlankPermitModal(true)}
+            className="px-2.5 py-1 text-[0.7rem] font-bold flex items-center gap-1.5 cursor-pointer rounded-sm bg-[#ff4d00]/15 hover:bg-[#ff4d00]/25 text-[#ff4d00] border border-[#ff4d00]/50 transition-colors shadow-xs"
+            title="دانلود و چاپ برگه A4 فرم خام پرمیت جهت تکمیل دستی در سایت"
+          >
+            <FileText className="w-3.5 h-3.5 text-[#ff4d00]" />
+            <span className="hidden lg:inline">فرم خام A4</span>
           </button>
 
           {/* Notification Bell Button */}
@@ -477,6 +491,13 @@ export default function App() {
             setView({ type: 'FLEET_MANAGER' });
           }}
           onClose={() => setShowDeveloperModal(false)}
+        />
+      )}
+
+      {/* Blank Permit A4 Print & Download Modal */}
+      {showBlankPermitModal && (
+        <BlankPermitPrintModal
+          onClose={() => setShowBlankPermitModal(false)}
         />
       )}
 
