@@ -112,14 +112,13 @@ export default function UnifiedPermitDocument({
 
   return (
     <div
-      className="printable-area font-vazir text-[9.5px] leading-tight select-text"
+      className="printable-area font-vazir text-[11px] leading-relaxed select-text shadow-xl"
       style={{
         backgroundColor: '#ffffff',
         color: theme.textColor,
         width: '100%',
-        maxWidth: '210mm',
-        minHeight: '286mm',
-        padding: '8px 12px',
+        maxWidth: '850px',
+        padding: '14px 18px',
         margin: '0 auto',
         boxSizing: 'border-box',
         border: `2px solid ${theme.borderMain}`,
@@ -127,28 +126,28 @@ export default function UnifiedPermitDocument({
       }}
     >
       {/* 1. TOP HEADER TABLE */}
-      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '3px' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '5px' }}>
         <tbody>
           <tr>
             {/* Company Logo in Right Header Cell */}
             <td
               style={{
-                width: '20%',
-                padding: '2px 4px',
+                width: '22%',
+                padding: '4px 6px',
                 borderLeft: `2px solid ${theme.borderMain}`,
                 textAlign: 'center',
                 verticalAlign: 'middle',
                 backgroundColor: '#ffffff'
               }}
             >
-              <DanialSteelLogo isColor={isColor} height={36} />
+              <DanialSteelLogo isColor={isColor} height={46} />
             </td>
 
             {/* Company & Title Header */}
             <td
               style={{
-                width: '60%',
-                padding: '3px 6px',
+                width: '56%',
+                padding: '5px 8px',
                 borderLeft: `2px solid ${theme.borderMain}`,
                 textAlign: 'center',
                 verticalAlign: 'middle',
@@ -156,13 +155,13 @@ export default function UnifiedPermitDocument({
                 direction: 'rtl'
               }}
             >
-              <div style={{ fontSize: '13px', fontWeight: '900', color: '#000000', fontFamily: 'Vazirmatn, Tahoma, sans-serif', lineHeight: 1.15 }}>
+              <div style={{ fontSize: '15px', fontWeight: '900', color: '#000000', fontFamily: 'Vazirmatn, Tahoma, sans-serif' }}>
                 شرکت گروه صنعتی دانیال استیل
               </div>
-              <div style={{ fontSize: '11px', fontWeight: 'bold', color: isColor ? '#1e3a8a' : '#000000', marginTop: '1px', fontFamily: 'Vazirmatn, Tahoma, sans-serif' }}>
+              <div style={{ fontSize: '12.5px', fontWeight: 'bold', color: isColor ? '#1e3a8a' : '#000000', marginTop: '2px', fontFamily: 'Vazirmatn, Tahoma, sans-serif' }}>
                 فرم رسمی مجوز انجام کار (Permit To Work - PTW)
               </div>
-              <div style={{ fontSize: '8.5px', fontWeight: 'bold', color: isColor ? '#047857' : '#000000', marginTop: '1px', fontFamily: 'Vazirmatn, Tahoma, sans-serif' }}>
+              <div style={{ fontSize: '10px', fontWeight: 'bold', color: isColor ? '#047857' : '#000000', marginTop: '2px', fontFamily: 'Vazirmatn, Tahoma, sans-serif' }}>
                 واحد بهداشت، ایمنی و محیط زیست (HSE)
               </div>
             </td>
@@ -170,17 +169,17 @@ export default function UnifiedPermitDocument({
             {/* Doc Code & Revision / Status */}
             <td
               style={{
-                width: '20%',
-                padding: '3px 4px',
+                width: '22%',
+                padding: '4px 6px',
                 textAlign: 'center',
                 verticalAlign: 'middle',
                 backgroundColor: isBlank ? theme.tableRowBg : (p.status === 'ACTIVE' || p.status === 'CLOSED' ? '#dcfce7' : theme.tableRowBg),
-                fontSize: '8.5px',
+                fontSize: '10px',
                 fontWeight: 'bold'
               }}
             >
               <div>کد سند: <span style={{ fontFamily: 'monospace', textDecoration: 'underline', fontWeight: '900' }}>{p.formCode || formCode}</span></div>
-              <div style={{ marginTop: '2px' }}>
+              <div style={{ marginTop: '3px' }}>
                 {isBlank ? 'ویرایش: ۰۳' : (
                   <span>وضعیت: <strong style={{ color: isColor ? (p.status === 'ACTIVE' ? '#15803d' : '#b91c1c') : '#000' }}>{p.status || 'فعال'}</strong></span>
                 )}
@@ -189,16 +188,16 @@ export default function UnifiedPermitDocument({
           </tr>
 
           {/* Sub-header meta row */}
-          <tr style={{ borderTop: `1px solid ${theme.borderSub}`, backgroundColor: theme.metaRowBg, fontSize: '8.5px' }}>
-            <td style={{ padding: '2px 6px', borderLeft: `1px solid ${theme.borderSub}`, textAlign: 'right' }}>
+          <tr style={{ borderTop: `1px solid ${theme.borderSub}`, backgroundColor: theme.metaRowBg, fontSize: '10px' }}>
+            <td style={{ padding: '3.5px 8px', borderLeft: `1px solid ${theme.borderSub}`, textAlign: 'right' }}>
               <strong style={{ color: isColor ? '#b91c1c' : '#000000' }}>شماره پرمیت:</strong> {isBlank ? 'DS-PTW-....................' : <span style={{ fontFamily: 'monospace', fontWeight: '900' }}>{p.id}</span>}
             </td>
-            <td style={{ padding: '2px 6px', borderLeft: `1px solid ${theme.borderSub}`, textAlign: 'center' }}>
+            <td style={{ padding: '3.5px 8px', borderLeft: `1px solid ${theme.borderSub}`, textAlign: 'center' }}>
               <strong>دستور کار (WO):</strong> {isBlank ? '....................' : <span style={{ fontFamily: 'monospace' }}>{p.workOrderNumber || 'WO-4081'}</span>}
               &nbsp;|&nbsp; 
               <strong>تاریخ:</strong> <span style={{ fontFamily: 'monospace' }}>{isBlank ? '..../...../  14' : (p.startDate ? formatJalali(p.startDate) : '---')}</span>
             </td>
-            <td style={{ padding: '2px 6px', textAlign: 'center', fontWeight: 'bold' }}>
+            <td style={{ padding: '3.5px 8px', textAlign: 'center', fontWeight: 'bold' }}>
               صفحه ۱ از ۱
             </td>
           </tr>
@@ -206,7 +205,7 @@ export default function UnifiedPermitDocument({
       </table>
 
       {/* SECTION 1: GENERAL INFO */}
-      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '3px' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '4px' }}>
         <tbody>
           <tr>
             <td
@@ -214,40 +213,40 @@ export default function UnifiedPermitDocument({
               style={{
                 backgroundColor: theme.sec1Bg,
                 color: theme.sec1Text,
-                padding: '2.5px 6px',
+                padding: '3px 8px',
                 fontWeight: 'bold',
-                fontSize: '9.5px'
+                fontSize: '11px'
               }}
             >
               <div style={{ display: 'table', width: '100%' }}>
                 <div style={{ display: 'table-cell', textAlign: 'right' }}>
                   ❶ مشخصات عمومی و موقعیت استقرار فعالیت:
                 </div>
-                <div style={{ display: 'table-cell', textAlign: 'left', fontSize: '8px' }}>
+                <div style={{ display: 'table-cell', textAlign: 'left', fontSize: '9.5px' }}>
                   سابقه حادثه در این فعالیت: {isBlank ? '☐ بله (پیوست اقدامات اصلاحی)   ☐ خیر' : (p.hasIncidentHistory ? 'بله ☒' : 'خیر ☒')}
                 </div>
               </div>
             </td>
           </tr>
           <tr style={{ backgroundColor: '#ffffff', borderBottom: `1px solid ${theme.borderSub}` }}>
-            <td style={{ width: '33.3%', padding: '2.5px 5px', borderLeft: `1px solid ${theme.borderSub}`, textAlign: 'right', fontSize: '8.5px' }}>
+            <td style={{ width: '33.3%', padding: '3.5px 6px', borderLeft: `1px solid ${theme.borderSub}`, textAlign: 'right', fontSize: '10px' }}>
               <strong>محل انجام فعالیت:</strong> {isBlank ? '....................................' : (p.location || 'کارخانه اصلی')}
             </td>
-            <td style={{ width: '33.3%', padding: '2.5px 5px', borderLeft: `1px solid ${theme.borderSub}`, textAlign: 'right', fontSize: '8.5px' }}>
+            <td style={{ width: '33.3%', padding: '3.5px 6px', borderLeft: `1px solid ${theme.borderSub}`, textAlign: 'right', fontSize: '10px' }}>
               <strong>قسمت / واحد:</strong> {isBlank ? '....................................' : (p.unit || p.section || 'خط تولید / نورد')}
             </td>
-            <td style={{ width: '33.4%', padding: '2.5px 5px', textAlign: 'right', fontSize: '8.5px' }}>
+            <td style={{ width: '33.4%', padding: '3.5px 6px', textAlign: 'right', fontSize: '10px' }}>
               <strong>تجهیز / دستگاه:</strong> {isBlank ? '....................................' : (p.equipmentCode || 'EQ-3002')}
             </td>
           </tr>
           <tr style={{ backgroundColor: theme.tableRowBg }}>
-            <td style={{ width: '33.3%', padding: '2.5px 5px', borderLeft: `1px solid ${theme.borderSub}`, textAlign: 'right', fontSize: '8.5px' }}>
+            <td style={{ width: '33.3%', padding: '3.5px 6px', borderLeft: `1px solid ${theme.borderSub}`, textAlign: 'right', fontSize: '10px' }}>
               <strong>پیمانکار / واحد مجری:</strong> {isBlank ? '....................................' : (p.companyName || p.requestedBy)}
             </td>
-            <td style={{ width: '33.3%', padding: '2.5px 5px', borderLeft: `1px solid ${theme.borderSub}`, textAlign: 'right', fontSize: '8.5px' }}>
+            <td style={{ width: '33.3%', padding: '3.5px 6px', borderLeft: `1px solid ${theme.borderSub}`, textAlign: 'right', fontSize: '10px' }}>
               <strong>سرپرست کار:</strong> {isBlank ? '....................................' : (p.requestedBy || '---')}
             </td>
-            <td style={{ width: '33.4%', padding: '2.5px 5px', textAlign: 'right', fontSize: '8.5px' }}>
+            <td style={{ width: '33.4%', padding: '3.5px 6px', textAlign: 'right', fontSize: '10px' }}>
               <strong>تعداد نفرات اجرایی:</strong> {isBlank ? '.......... نفر' : `${p.workCrew?.length || 1} نفر`}
             </td>
           </tr>
@@ -255,7 +254,7 @@ export default function UnifiedPermitDocument({
       </table>
 
       {/* SECTION 2: EXTENSIONS */}
-      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '3px' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '4px' }}>
         <tbody>
           <tr>
             <td
@@ -263,33 +262,33 @@ export default function UnifiedPermitDocument({
               style={{
                 backgroundColor: theme.sec2Bg,
                 color: theme.sec2Text,
-                padding: '2px 6px',
+                padding: '3px 8px',
                 fontWeight: 'bold',
-                fontSize: '9.5px'
+                fontSize: '11px'
               }}
             >
               <div style={{ display: 'table', width: '100%' }}>
                 <div style={{ display: 'table-cell', textAlign: 'right' }}>
                   ❷ نوبت‌های تمدید مجوز کار (حداکثر یک شیفت کاری):
                 </div>
-                <div style={{ display: 'table-cell', textAlign: 'left', fontSize: '8px' }}>
+                <div style={{ display: 'table-cell', textAlign: 'left', fontSize: '9.5px' }}>
                   اعتبار منحصراً با تکمیل تایید و امضای HSE معتبر است
                 </div>
               </div>
             </td>
           </tr>
-          <tr style={{ backgroundColor: '#ffffff', fontSize: '8px', textAlign: 'right' }}>
-            <td style={{ width: '33.33%', padding: '2px 5px', borderLeft: `1px solid ${theme.borderSub}`, verticalAlign: 'top' }}>
+          <tr style={{ backgroundColor: '#ffffff', fontSize: '9.5px', textAlign: 'right' }}>
+            <td style={{ width: '33.33%', padding: '3px 6px', borderLeft: `1px solid ${theme.borderSub}`, verticalAlign: 'top' }}>
               <strong style={{ color: isColor ? '#1e3a8a' : '#000000' }}>نوبت اول تمدید:</strong>
               <div>تاریخ: <span style={{ fontFamily: 'monospace' }}>..../...../  14</span> | ساعت: <span style={{ fontFamily: 'monospace' }}>..... : .....</span></div>
               <div>امضای HSE: ....................................</div>
             </td>
-            <td style={{ width: '33.33%', padding: '2px 5px', borderLeft: `1px solid ${theme.borderSub}`, verticalAlign: 'top' }}>
+            <td style={{ width: '33.33%', padding: '3px 6px', borderLeft: `1px solid ${theme.borderSub}`, verticalAlign: 'top' }}>
               <strong style={{ color: isColor ? '#1e3a8a' : '#000000' }}>نوبت دوم تمدید:</strong>
               <div>تاریخ: <span style={{ fontFamily: 'monospace' }}>..../...../  14</span> | ساعت: <span style={{ fontFamily: 'monospace' }}>..... : .....</span></div>
               <div>امضای HSE: ....................................</div>
             </td>
-            <td style={{ width: '33.34%', padding: '2px 5px', verticalAlign: 'top' }}>
+            <td style={{ width: '33.34%', padding: '3px 6px', verticalAlign: 'top' }}>
               <strong style={{ color: isColor ? '#1e3a8a' : '#000000' }}>نوبت سوم تمدید:</strong>
               <div>تاریخ: <span style={{ fontFamily: 'monospace' }}>..../...../  14</span> | ساعت: <span style={{ fontFamily: 'monospace' }}>..... : .....</span></div>
               <div>امضای HSE: ....................................</div>
@@ -299,7 +298,7 @@ export default function UnifiedPermitDocument({
       </table>
 
       {/* SECTION 3: WORK TYPES */}
-      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '3px' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '4px' }}>
         <tbody>
           <tr>
             <td
@@ -307,40 +306,40 @@ export default function UnifiedPermitDocument({
               style={{
                 backgroundColor: theme.sec3Bg,
                 color: theme.sec3Text,
-                padding: '2px 6px',
+                padding: '3px 8px',
                 fontWeight: 'bold',
-                fontSize: '9.5px',
+                fontSize: '11px',
                 textAlign: 'right'
               }}
             >
               ❸ نوع فعالیت و مجوزهای ضمیمه الزامی (علامت‌گذاری موارد مربوطه):
             </td>
           </tr>
-          <tr style={{ backgroundColor: '#ffffff', fontSize: '8px', fontWeight: 'bold' }}>
-            <td style={{ width: '25%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
+          <tr style={{ backgroundColor: '#ffffff', fontSize: '9.5px', fontWeight: 'bold' }}>
+            <td style={{ width: '25%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
               {hasWorkType('گرم') || hasWorkType('HOT_WORK') ? '☒' : '☐'} 🔥 کار گرم، جوشکاری و برش
             </td>
-            <td style={{ width: '25%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
+            <td style={{ width: '25%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
               {hasWorkType('ارتفاع') || hasWorkType('HEIGHT') ? '☒' : '☐'} 🪜 کار در ارتفاع بالای ۲ متر
             </td>
-            <td style={{ width: '25%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
+            <td style={{ width: '25%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
               {hasWorkType('بسته') || hasWorkType('CONFINED') ? '☒' : '☐'} 🕳️ ورود به فضای بسته (مخازن)
             </td>
-            <td style={{ width: '25%', padding: '2px 4px', borderBottom: `1px solid ${theme.borderSub}` }}>
+            <td style={{ width: '25%', padding: '3px 5px', borderBottom: `1px solid ${theme.borderSub}` }}>
               {hasWorkType('برق') || hasWorkType('ELECTRICAL') ? '☒' : '☐'} ⚡ برق و تابلوهای فشار قوی
             </td>
           </tr>
-          <tr style={{ backgroundColor: theme.tableRowBg, fontSize: '8px', fontWeight: 'bold' }}>
-            <td style={{ width: '25%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}` }}>
+          <tr style={{ backgroundColor: theme.tableRowBg, fontSize: '9.5px', fontWeight: 'bold' }}>
+            <td style={{ width: '25%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}` }}>
               {hasWorkType('حفاری') || hasWorkType('EXCAVATION') ? '☒' : '☐'} ⛏️ حفاری، گودبرداری و کانال
             </td>
-            <td style={{ width: '25%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}` }}>
+            <td style={{ width: '25%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}` }}>
               {hasWorkType('جرثقیل') || hasWorkType('CRANE') ? '☒' : '☐'} 🏗️ جرثقیل و باربرداری سنگین
             </td>
-            <td style={{ width: '25%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}` }}>
+            <td style={{ width: '25%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}` }}>
               {hasWorkType('شیمیایی') || hasWorkType('CHEMICAL') ? '☒' : '☐'} 🧪 مواد شیمیایی، اسید و سموم
             </td>
-            <td style={{ width: '25%', padding: '2px 4px' }}>
+            <td style={{ width: '25%', padding: '3px 5px' }}>
               {hasWorkType('ماشین') || hasWorkType('VEHICLE') ? '☒' : '☐'} 🚜 تردد ماشین‌آلات ویژه صنعتی
             </td>
           </tr>
@@ -348,34 +347,34 @@ export default function UnifiedPermitDocument({
       </table>
 
       {/* SECTION 4: DESCRIPTION */}
-      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '3px' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '4px' }}>
         <tbody>
           <tr>
             <td
               style={{
                 backgroundColor: theme.sec4Bg,
                 color: theme.sec4Text,
-                padding: '2px 6px',
+                padding: '3px 8px',
                 fontWeight: 'bold',
-                fontSize: '9.5px',
+                fontSize: '11px',
                 textAlign: 'right'
               }}
             >
               ❹ شرح کار، ابزارها و تجهیزات مورد استفاده:
             </td>
           </tr>
-          <tr style={{ backgroundColor: '#ffffff', fontSize: '8.5px' }}>
-            <td style={{ padding: '3px 6px', textAlign: 'right' }}>
-              <div style={{ display: 'flex', gap: '4px', marginBottom: '2px' }}>
-                <strong style={{ minWidth: '60px' }}>عنوان کار:</strong>
+          <tr style={{ backgroundColor: '#ffffff', fontSize: '10px' }}>
+            <td style={{ padding: '4px 8px', textAlign: 'right' }}>
+              <div style={{ display: 'flex', gap: '6px', marginBottom: '3px' }}>
+                <strong style={{ minWidth: '75px' }}>عنوان کار:</strong>
                 <span>{isBlank ? '..........................................................................................................................................................................' : (p.title || '---')}</span>
               </div>
-              <div style={{ display: 'flex', gap: '4px', marginBottom: '2px' }}>
-                <strong style={{ minWidth: '60px' }}>شرح عملیات:</strong>
+              <div style={{ display: 'flex', gap: '6px', marginBottom: '3px' }}>
+                <strong style={{ minWidth: '75px' }}>شرح عملیات:</strong>
                 <span>{isBlank ? '..........................................................................................................................................................................' : (p.description || 'عملیات با رعایت الزامات ایمنی')}</span>
               </div>
-              <div style={{ display: 'flex', gap: '4px' }}>
-                <strong style={{ minWidth: '60px' }}>ابزار و تجهیزات:</strong>
+              <div style={{ display: 'flex', gap: '6px' }}>
+                <strong style={{ minWidth: '75px' }}>ابزار و تجهیزات:</strong>
                 <span>{isBlank ? '..........................................................................................................................................................................' : (p.toolsAndEquipment || 'ابزارآلات استاندارد صنعتی')}</span>
               </div>
             </td>
@@ -384,7 +383,7 @@ export default function UnifiedPermitDocument({
       </table>
 
       {/* SECTION 5: RISK ASSESSMENT (HAZARDS) */}
-      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '3px' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '4px' }}>
         <tbody>
           <tr>
             <td
@@ -392,40 +391,40 @@ export default function UnifiedPermitDocument({
               style={{
                 backgroundColor: theme.sec5Bg,
                 color: theme.sec5Text,
-                padding: '2px 6px',
+                padding: '3px 8px',
                 fontWeight: 'bold',
-                fontSize: '9.5px',
+                fontSize: '11px',
                 textAlign: 'right'
               }}
             >
               ❺ شناسایی خطرات عمده محیط کار (Risk Assessment):
             </td>
           </tr>
-          <tr style={{ backgroundColor: '#ffffff', fontSize: '8px' }}>
-            <td style={{ width: '25%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
+          <tr style={{ backgroundColor: '#ffffff', fontSize: '9.5px' }}>
+            <td style={{ width: '25%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
               {hasHazard('سقوط') ? '☒' : '☐'} سقوط از ارتفاع و داربست
             </td>
-            <td style={{ width: '25%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
+            <td style={{ width: '25%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
               {hasHazard('خفگی') || hasHazard('گاز') ? '☒' : '☐'} کمبود اکسیژن / گازگرفتگی
             </td>
-            <td style={{ width: '25%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
+            <td style={{ width: '25%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
               {hasHazard('برق') ? '☒' : '☐'} شوک الکتریکی و برق‌گرفتگی
             </td>
-            <td style={{ width: '25%', padding: '2px 4px', borderBottom: `1px solid ${theme.borderSub}` }}>
+            <td style={{ width: '25%', padding: '3px 5px', borderBottom: `1px solid ${theme.borderSub}` }}>
               {hasHazard('آتش') || hasHazard('انفجار') ? '☒' : '☐'} آتش‌سوزی و انفجار
             </td>
           </tr>
-          <tr style={{ backgroundColor: theme.tableRowBg, fontSize: '8px' }}>
-            <td style={{ width: '25%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}` }}>
+          <tr style={{ backgroundColor: theme.tableRowBg, fontSize: '9.5px' }}>
+            <td style={{ width: '25%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}` }}>
               {hasHazard('پرتاب') ? '☒' : '☐'} پرتاب پلیسه و ذرات داغ
             </td>
-            <td style={{ width: '25%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}` }}>
+            <td style={{ width: '25%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}` }}>
               {hasHazard('گیر') || hasHazard('له') ? '☒' : '☐'} گیر افتادن در قطعات متحرک
             </td>
-            <td style={{ width: '25%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}` }}>
+            <td style={{ width: '25%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}` }}>
               {hasHazard('لیز') || hasHazard('لغزش') ? '☒' : '☐'} لغزش، سکندری و سقوط اشیاء
             </td>
-            <td style={{ width: '25%', padding: '2px 4px' }}>
+            <td style={{ width: '25%', padding: '3px 5px' }}>
               {hasHazard('اسید') || hasHazard('سم') ? '☒' : '☐'} تماس با مواد شیمیایی و اسید
             </td>
           </tr>
@@ -433,7 +432,7 @@ export default function UnifiedPermitDocument({
       </table>
 
       {/* SECTION 6: PPE */}
-      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '3px' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '4px' }}>
         <tbody>
           <tr>
             <td
@@ -441,40 +440,40 @@ export default function UnifiedPermitDocument({
               style={{
                 backgroundColor: theme.sec6Bg,
                 color: theme.sec6Text,
-                padding: '2px 6px',
+                padding: '3px 8px',
                 fontWeight: 'bold',
-                fontSize: '9.5px',
+                fontSize: '11px',
                 textAlign: 'right'
               }}
             >
               ❻ تجهیزات حفاظت فردی الزامی (PPE Mandatory Checklist):
             </td>
           </tr>
-          <tr style={{ backgroundColor: '#ffffff', fontSize: '8px' }}>
-            <td style={{ width: '25%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
+          <tr style={{ backgroundColor: '#ffffff', fontSize: '9.5px' }}>
+            <td style={{ width: '25%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
               {hasPpe('کلاه') || !isBlank ? '☒' : '☐'} 🪖 کلاه ایمنی استاندارد
             </td>
-            <td style={{ width: '25%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
+            <td style={{ width: '25%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
               {hasPpe('کفش') || !isBlank ? '☒' : '☐'} 🥾 کفش ایمنی سرپنجه فولادی
             </td>
-            <td style={{ width: '25%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
+            <td style={{ width: '25%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
               {hasPpe('عینک') ? '☒' : '☐'} 🥽 عینک ایمنی / شیلد محافظ
             </td>
-            <td style={{ width: '25%', padding: '2px 4px', borderBottom: `1px solid ${theme.borderSub}` }}>
+            <td style={{ width: '25%', padding: '3px 5px', borderBottom: `1px solid ${theme.borderSub}` }}>
               {hasPpe('هارنس') || hasPpe('کمربند') ? '☒' : '☐'} 🧗 هارنس تمام بدن و لنیارد
             </td>
           </tr>
-          <tr style={{ backgroundColor: theme.tableRowBg, fontSize: '8px' }}>
-            <td style={{ width: '25%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}` }}>
+          <tr style={{ backgroundColor: theme.tableRowBg, fontSize: '9.5px' }}>
+            <td style={{ width: '25%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}` }}>
               {hasPpe('ماسک') || hasPpe('تنفسی') ? '☒' : '☐'} 😷 ماسک تنفسی فیلتردار
             </td>
-            <td style={{ width: '25%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}` }}>
+            <td style={{ width: '25%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}` }}>
               {hasPpe('دستکش') ? '☒' : '☐'} 🧤 دستکش متناسب با کار
             </td>
-            <td style={{ width: '25%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}` }}>
+            <td style={{ width: '25%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}` }}>
               {hasPpe('شیلد') ? '☒' : '☐'} 🛡️ شیلد جوشکاری / برشکاری
             </td>
-            <td style={{ width: '25%', padding: '2px 4px' }}>
+            <td style={{ width: '25%', padding: '3px 5px' }}>
               {hasPpe('گوشی') || hasPpe('صدا') ? '☒' : '☐'} 🎧 گوشی حفاظتی ایرماف / ایرپلاگ
             </td>
           </tr>
@@ -482,7 +481,7 @@ export default function UnifiedPermitDocument({
       </table>
 
       {/* SECTION 7: SAFETY PRECAUTIONS */}
-      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '3px' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '4px' }}>
         <tbody>
           <tr>
             <td
@@ -490,34 +489,34 @@ export default function UnifiedPermitDocument({
               style={{
                 backgroundColor: theme.sec7Bg,
                 color: theme.sec7Text,
-                padding: '2px 6px',
+                padding: '3px 8px',
                 fontWeight: 'bold',
-                fontSize: '9.5px',
+                fontSize: '11px',
                 textAlign: 'right'
               }}
             >
               ❼ اقدامات پیشگیرانه ایمنی و الزامات قبل از شروع کار (Safety Checklist):
             </td>
           </tr>
-          <tr style={{ backgroundColor: '#ffffff', fontSize: '8px' }}>
-            <td style={{ width: '33.3%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
+          <tr style={{ backgroundColor: '#ffffff', fontSize: '9.5px' }}>
+            <td style={{ width: '33.3%', padding: '3px 6px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
               ☑ کپسول آتش‌نشانی آماده به کار
             </td>
-            <td style={{ width: '33.3%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
+            <td style={{ width: '33.3%', padding: '3px 6px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
               ☑ نصب نوار خطر و علائم هشدار
             </td>
-            <td style={{ width: '33.4%', padding: '2px 4px', borderBottom: `1px solid ${theme.borderSub}` }}>
+            <td style={{ width: '33.4%', padding: '3px 6px', borderBottom: `1px solid ${theme.borderSub}` }}>
               ☑ جمع‌آوری مواد اشتعال‌زا در شعاع ۱۵ متری
             </td>
           </tr>
-          <tr style={{ backgroundColor: theme.tableRowBg, fontSize: '8px' }}>
-            <td style={{ width: '33.3%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}` }}>
+          <tr style={{ backgroundColor: theme.tableRowBg, fontSize: '9.5px' }}>
+            <td style={{ width: '33.3%', padding: '3px 6px', borderLeft: `1px solid ${theme.borderSub}` }}>
               ☑ تهویه مکانیکی هوای محیط
             </td>
-            <td style={{ width: '33.3%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}` }}>
+            <td style={{ width: '33.3%', padding: '3px 6px', borderLeft: `1px solid ${theme.borderSub}` }}>
               ☑ حضور ناظر ایمنی و دیده‌بان کار
             </td>
-            <td style={{ width: '33.4%', padding: '2px 4px' }}>
+            <td style={{ width: '33.4%', padding: '3px 6px' }}>
               ☑ اتصال به زمین مطمئن تجهیزات (Earth)
             </td>
           </tr>
@@ -525,7 +524,7 @@ export default function UnifiedPermitDocument({
       </table>
 
       {/* SECTION 8: LOTO & GAS TEST */}
-      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '3px' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '4px' }}>
         <tbody>
           <tr>
             <td
@@ -533,9 +532,9 @@ export default function UnifiedPermitDocument({
               style={{
                 backgroundColor: theme.sec8Bg,
                 color: theme.sec8Text,
-                padding: '2px 6px',
+                padding: '3px 8px',
                 fontWeight: 'bold',
-                fontSize: '9.5px',
+                fontSize: '11px',
                 textAlign: 'right'
               }}
             >
@@ -543,28 +542,28 @@ export default function UnifiedPermitDocument({
                 <div style={{ display: 'table-cell', textAlign: 'right' }}>
                   ❽ ایزولاسیون منابع انرژی، قفل و برچسب‌گذاری (LOTO) و سنجش گازها:
                 </div>
-                <div style={{ display: 'table-cell', textAlign: 'left', fontSize: '8px' }}>
+                <div style={{ display: 'table-cell', textAlign: 'left', fontSize: '9.5px' }}>
                   وضعیت LOTO: {isBlank ? '☐ نیازمند LOTO   ☐ عدم نیاز' : (p.loto?.required ? 'نیازمند قفل و تگ 🔒' : 'عدم نیاز ❌')}
                 </div>
               </div>
             </td>
           </tr>
-          <tr style={{ backgroundColor: '#ffffff', fontSize: '8px' }}>
-            <td style={{ width: '25%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}` }}>
+          <tr style={{ backgroundColor: '#ffffff', fontSize: '9.5px' }}>
+            <td style={{ width: '25%', padding: '3px 6px', borderLeft: `1px solid ${theme.borderSub}` }}>
               <strong>ایزولاسیون مکانیکی / شیرآلات:</strong> {isBlank ? '..........' : (p.loto?.required ? 'انجام شد ✓' : '---')}
             </td>
-            <td style={{ width: '25%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}` }}>
+            <td style={{ width: '25%', padding: '3px 6px', borderLeft: `1px solid ${theme.borderSub}` }}>
               <strong>ایزولاسیون الکتریکی (MCC):</strong> {isBlank ? '..........' : (p.loto?.required ? 'قطع و قفل شد ✓' : '---')}
             </td>
-            <td style={{ width: '25%', padding: '2px 4px', borderLeft: `1px solid ${theme.borderSub}` }}>
+            <td style={{ width: '25%', padding: '3px 6px', borderLeft: `1px solid ${theme.borderSub}` }}>
               <strong>شماره قفل و تگ LOTO:</strong> {isBlank ? '....................' : (p.loto?.lockNumber || 'LOTO-304')}
             </td>
-            <td style={{ width: '25%', padding: '2px 4px' }}>
+            <td style={{ width: '25%', padding: '3px 6px' }}>
               <strong>تخلیه فشار و تست صفر انرژی:</strong> {isBlank ? '..........' : 'تایید شد ✓'}
             </td>
           </tr>
-          <tr style={{ backgroundColor: theme.tableRowBg, fontSize: '8px', borderTop: `1px solid ${theme.borderSub}` }}>
-            <td colSpan={4} style={{ padding: '2px 6px' }}>
+          <tr style={{ backgroundColor: theme.tableRowBg, fontSize: '9.5px', borderTop: `1px solid ${theme.borderSub}` }}>
+            <td colSpan={4} style={{ padding: '3px 8px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span><strong>سنجش گازهای خطرناک:</strong> اکسیژن (O₂): <span style={{ fontFamily: 'monospace', fontWeight: 'bold' }}>{isBlank ? '..... %' : '20.9%'}</span></span>
                 <span>گازهای قابل اشتعال (LEL): <span style={{ fontFamily: 'monospace', fontWeight: 'bold' }}>{isBlank ? '..... %' : '0.0%'}</span></span>
@@ -577,7 +576,7 @@ export default function UnifiedPermitDocument({
       </table>
 
       {/* SECTION 9: APPROVALS & SIGNATURES */}
-      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '3px' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '4px' }}>
         <tbody>
           <tr>
             <td
@@ -585,60 +584,60 @@ export default function UnifiedPermitDocument({
               style={{
                 backgroundColor: theme.sec9Bg,
                 color: theme.sec9Text,
-                padding: '2px 6px',
+                padding: '3px 8px',
                 fontWeight: 'bold',
-                fontSize: '9.5px',
+                fontSize: '11px',
                 textAlign: 'right'
               }}
             >
               ❾ تاییدات، تعهدات و امضاهای مجاز صدور مجوز کار (گردش کار ۳ مرحله‌ای):
             </td>
           </tr>
-          <tr style={{ backgroundColor: '#ffffff', fontSize: '8px', verticalAlign: 'top' }}>
+          <tr style={{ backgroundColor: '#ffffff', fontSize: '10px', verticalAlign: 'top' }}>
             {/* Applicant */}
-            <td style={{ width: '33.3%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}` }}>
+            <td style={{ width: '33.3%', padding: '4px 6px', borderLeft: `1px solid ${theme.borderSub}` }}>
               <div style={{ fontWeight: 'bold', color: isColor ? '#b91c1c' : '#000000', marginBottom: '2px' }}>
                 ۱. متقاضی / سرپرست گروه اجرایی:
               </div>
               <div>نام: {isBlank ? '....................................' : (p.applicantSignedBy || p.requestedBy)}</div>
               <div>کد پرسنلی: <span style={{ fontFamily: 'monospace' }}>{isBlank ? '....................' : (p.supervisorPersonnelCode || 'DS-1002')}</span></div>
-              <div style={{ marginTop: '3px', borderTop: `1px dashed ${theme.borderSub}`, paddingTop: '2px', textAlign: 'center' }}>
+              <div style={{ marginTop: '4px', borderTop: `1px dashed ${theme.borderSub}`, paddingTop: '3px', textAlign: 'center' }}>
                 {!isBlank && (p.applicantSignature || p.productionSignature) ? (
-                  <img src={p.applicantSignature || p.productionSignature} alt="امضا" style={{ height: '24px', margin: '0 auto', objectFit: 'contain' }} />
+                  <img src={p.applicantSignature || p.productionSignature} alt="امضا" style={{ height: '30px', margin: '0 auto', objectFit: 'contain' }} />
                 ) : (
-                  <div style={{ height: '24px', lineHeight: '24px', color: '#94a3b8' }}>{isBlank ? 'محل امضا و اثر انگشت' : 'امضا ثبت شد ✓'}</div>
+                  <div style={{ height: '30px', lineHeight: '30px', color: '#94a3b8' }}>{isBlank ? 'محل امضا و اثر انگشت' : 'امضا ثبت شد ✓'}</div>
                 )}
               </div>
             </td>
 
             {/* Issuer / Shift Foreman */}
-            <td style={{ width: '33.3%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}` }}>
+            <td style={{ width: '33.3%', padding: '4px 6px', borderLeft: `1px solid ${theme.borderSub}` }}>
               <div style={{ fontWeight: 'bold', color: isColor ? '#b45309' : '#000000', marginBottom: '2px' }}>
                 ۲. صادرکننده / مسئول واحد:
               </div>
               <div>نام: {isBlank ? '....................................' : (p.issuedBy || 'فورمن شیفت بهره‌برداری')}</div>
               <div>داخلی: <span style={{ fontFamily: 'monospace' }}>{isBlank ? '....................' : (p.issuedByPhone || '3012')}</span></div>
-              <div style={{ marginTop: '3px', borderTop: `1px dashed ${theme.borderSub}`, paddingTop: '2px', textAlign: 'center' }}>
+              <div style={{ marginTop: '4px', borderTop: `1px dashed ${theme.borderSub}`, paddingTop: '3px', textAlign: 'center' }}>
                 {!isBlank && p.foremanSignature ? (
-                  <img src={p.foremanSignature} alt="امضا" style={{ height: '24px', margin: '0 auto', objectFit: 'contain' }} />
+                  <img src={p.foremanSignature} alt="امضا" style={{ height: '30px', margin: '0 auto', objectFit: 'contain' }} />
                 ) : (
-                  <div style={{ height: '24px', lineHeight: '24px', color: '#94a3b8' }}>{isBlank ? 'محل امضا و تایید صادرکننده' : 'امضا ثبت شد ✓'}</div>
+                  <div style={{ height: '30px', lineHeight: '30px', color: '#94a3b8' }}>{isBlank ? 'محل امضا و تایید صادرکننده' : 'امضا ثبت شد ✓'}</div>
                 )}
               </div>
             </td>
 
             {/* HSE Officer */}
-            <td style={{ width: '33.4%', padding: '3px 5px' }}>
+            <td style={{ width: '33.4%', padding: '4px 6px' }}>
               <div style={{ fontWeight: 'bold', color: isColor ? '#047857' : '#000000', marginBottom: '2px' }}>
                 ۳. تایید نهایی کارشناس HSE:
               </div>
               <div>نام: {isBlank ? '....................................' : (p.hseApprovedBy || 'کارشناس واحد HSE')}</div>
               <div>ساعت صدور: <span style={{ fontFamily: 'monospace' }}>{isBlank ? '..... : .....' : (p.startDate ? formatJalali(p.startDate) : '08:00')}</span></div>
-              <div style={{ marginTop: '3px', borderTop: `1px dashed ${theme.borderSub}`, paddingTop: '2px', textAlign: 'center' }}>
+              <div style={{ marginTop: '4px', borderTop: `1px dashed ${theme.borderSub}`, paddingTop: '3px', textAlign: 'center' }}>
                 {!isBlank && p.hseSignature ? (
-                  <img src={p.hseSignature} alt="امضا" style={{ height: '24px', margin: '0 auto', objectFit: 'contain' }} />
+                  <img src={p.hseSignature} alt="امضا" style={{ height: '30px', margin: '0 auto', objectFit: 'contain' }} />
                 ) : (
-                  <div style={{ height: '24px', lineHeight: '24px', color: '#94a3b8' }}>{isBlank ? 'محل مهر و امضای رسمی HSE' : 'تایید نهایی HSE ✓'}</div>
+                  <div style={{ height: '30px', lineHeight: '30px', color: '#94a3b8' }}>{isBlank ? 'محل مهر و امضای رسمی HSE' : 'تایید نهایی HSE ✓'}</div>
                 )}
               </div>
             </td>
@@ -647,16 +646,16 @@ export default function UnifiedPermitDocument({
       </table>
 
       {/* SECTION 10: OBSERVATIONS, INCIDENTS & SAFETY NOTES */}
-      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '3px' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '4px' }}>
         <tbody>
           <tr>
             <td
               style={{
                 backgroundColor: theme.sec10Bg,
                 color: theme.sec10Text,
-                padding: '2px 6px',
+                padding: '3px 8px',
                 fontWeight: 'bold',
-                fontSize: '9.5px',
+                fontSize: '11px',
                 textAlign: 'right'
               }}
             >
@@ -664,19 +663,19 @@ export default function UnifiedPermitDocument({
                 <div style={{ display: 'table-cell', textAlign: 'right' }}>
                   ❿ مشاهدات حین کار، وضعیت ایمنی و شرایط خاتمه کار (Permit Closure):
                 </div>
-                <div style={{ display: 'table-cell', textAlign: 'left', fontSize: '8px' }}>
+                <div style={{ display: 'table-cell', textAlign: 'left', fontSize: '9.5px' }}>
                   تحویل نهایی: نظافت محل ☐ | جمع‌آوری ابزار ☐ | بازگشایی LOTO ☐
                 </div>
               </div>
             </td>
           </tr>
-          <tr style={{ backgroundColor: '#ffffff', fontSize: '8px' }}>
-            <td style={{ padding: '2px 6px', textAlign: 'right' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#334155', marginBottom: '2px', fontWeight: 'bold' }}>
+          <tr style={{ backgroundColor: '#ffffff', fontSize: '9.5px' }}>
+            <td style={{ padding: '3px 8px', textAlign: 'right' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#334155', marginBottom: '3px', fontWeight: 'bold' }}>
                 <span>مشاهدات حین کار، وضعیت ایمنی و توصیه‌ها: {isBlank ? '' : (p.closureNotes || 'عملیات با ایمنی کامل خاتمه یافت')}</span>
                 <span>نام و امضای ثبت‌کننده: {isBlank ? '....................................................' : (p.closedBy || p.requestedBy)}</span>
               </div>
-              <div style={{ borderBottom: `1px dashed ${theme.borderSub}`, height: '10px', width: '100%' }}></div>
+              <div style={{ borderBottom: `1px dashed ${theme.borderSub}`, height: '12px', width: '100%' }}></div>
             </td>
           </tr>
         </tbody>
@@ -688,12 +687,12 @@ export default function UnifiedPermitDocument({
           backgroundColor: theme.headerRedBg,
           color: theme.headerRedText,
           border: `1.5px solid ${theme.borderMain}`,
-          borderRadius: '3px',
-          padding: '2.5px 8px',
+          borderRadius: '4px',
+          padding: '4px 10px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          fontSize: '9px',
+          fontSize: '10.5px',
           fontWeight: 'bold'
         }}
       >
