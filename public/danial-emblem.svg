@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="100%" height="100%">
+  <defs>
+    <linearGradient id="danialOrangeWave" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="50%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#c2410c"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Top Point / Diamond -->
+  <polygon points="60,2 64,8 60,14 56,8" fill="#2b1a78" />
+
+  <!-- Outer 'D' shape -->
+  <path d="M 22 18 
+           L 84 18 
+           C 106 18, 114 32, 114 56 
+           C 114 80, 106 94, 84 94 
+           L 22 94 
+           Z
+           M 46 36 
+           L 76 36 
+           C 88 36, 94 44, 94 56 
+           C 94 68, 88 76, 76 76 
+           L 46 76 
+           Z" 
+        fill="#2b1a78" 
+        fill-rule="evenodd" />
+
+  <!-- Wave liquid metal inside -->
+  <path d="M 46 54 
+           Q 62 48, 74 58 
+           T 94 54 
+           L 94 76 
+           L 46 76 
+           Z" 
+        fill="url(#danialOrangeWave)" />
+
+  <!-- Dots under D (mimicking Persian dots) -->
+  <polygon points="48,104 53,109 48,114 43,109" fill="#2b1a78" />
+  <polygon points="62,104 67,109 62,114 57,109" fill="#2b1a78" />
+</svg>

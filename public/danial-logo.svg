@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 180" width="100%" height="100%">
+  <defs>
+    <linearGradient id="danialOrange" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f97316"/>
+      <stop offset="50%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#c2410c"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Top Dot / Mark -->
+  <rect x="144" y="2" width="12" height="10" rx="3" fill="#2b1a78" />
+
+  <!-- Main 'D' Icon / Monogram -->
+  <g fill="#2b1a78">
+    <!-- Outer D shape with rounded outer corners -->
+    <path d="M 100 22 
+             L 190 22 
+             C 215 22, 222 36, 222 58 
+             C 222 80, 215 94, 190 94 
+             L 100 94 
+             Z
+             M 124 40 
+             L 178 40 
+             C 192 40, 198 48, 198 58 
+             C 198 68, 192 76, 178 76 
+             L 124 76 
+             Z" 
+          fill-rule="evenodd" />
+  </g>
+
+  <!-- Molten Steel / Liquid Wave inside the D cutout -->
+  <path d="M 124 56 
+           Q 142 50, 160 62 
+           T 198 56 
+           L 198 76 
+           L 124 76 
+           Z" 
+        fill="url(#danialOrange)" />
+
+  <!-- Danial Steel Persian Typography: دانیال استیل -->
+  <g fill="#2b1a78">
+    <!-- Text stylized paths & dots -->
+    <!-- د -->
+    <path d="M 276 138 L 276 122 C 276 114, 268 114, 260 114 L 252 114 L 252 124 L 262 124 C 265 124, 266 126, 266 129 L 266 138 Z"/>
+    
+    <!-- ا -->
+    <rect x="238" y="112" width="10" height="26" rx="2"/>
+
+    <!-- ن -->
+    <path d="M 224 118 L 224 138 L 210 138 L 210 118 L 220 118 L 220 130 L 214 130 L 214 130 Z" />
+    <!-- ن dot (diamond) -->
+    <polygon points="217,105 222,110 217,115 212,110" />
+
+    <!-- ی -->
+    <path d="M 206 126 L 206 138 L 194 138 L 194 126 Z" />
+    <!-- ی dots -->
+    <polygon points="196,146 200,150 196,154 192,150" />
+    <polygon points="204,146 208,150 204,154 200,150" />
+
+    <!-- ا -->
+    <rect x="180" y="112" width="10" height="26" rx="2"/>
+
+    <!-- ل -->
+    <path d="M 166 112 L 176 112 L 176 138 L 140 138 L 140 128 L 166 128 Z"/>
+
+    <!-- استیل -->
+    <!-- ا -->
+    <rect x="126" y="112" width="10" height="26" rx="2"/>
+
+    <!-- س (دندانه‌ها) -->
+    <path d="M 112 124 L 112 138 L 84 138 L 84 124 L 92 124 L 92 130 L 98 130 L 98 124 L 106 124 L 106 130 L 112 130 Z"/>
+
+    <!-- ت -->
+    <path d="M 80 124 L 80 138 L 68 138 L 68 124 Z"/>
+    <!-- ت dots -->
+    <polygon points="70,113 74,117 70,121 66,117" />
+    <polygon points="78,113 82,117 78,121 74,117" />
+
+    <!-- ی -->
+    <path d="M 64 126 L 64 138 L 52 138 L 52 126 Z"/>
+    <!-- ی dots -->
+    <polygon points="54,146 58,150 54,154 50,150" />
+    <polygon points="62,146 66,150 62,154 58,150" />
+
+    <!-- ل -->
+    <path d="M 48 112 L 48 138 C 48 146, 32 146, 20 146 L 14 146 L 14 136 L 24 136 C 36 136, 38 134, 38 128 L 38 112 Z"/>
+  </g>
+</svg>

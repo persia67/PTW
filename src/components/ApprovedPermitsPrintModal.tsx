@@ -3,6 +3,8 @@ import { Permit } from '../types';
 import { X, Printer, Download, CheckCircle, ShieldCheck, Filter, FileText, Eye, Palette } from 'lucide-react';
 import { formatJalali } from '../utils/dateUtils';
 import { exportElementToPdf } from '../utils/pdfExport';
+import { printElement } from '../utils/printHelper';
+import UnifiedPermitDocument from './UnifiedPermitDocument';
 
 interface ApprovedPermitsPrintModalProps {
   permits: Permit[];
@@ -46,7 +48,11 @@ export default function ApprovedPermitsPrintModal({
   const activeSelectedPermit = permits.find(p => p.id === selectedPermitId) || approvedPermits[0] || permits[0];
 
   const handleTriggerPrint = () => {
-    window.print();
+    if (printAreaRef.current) {
+      printElement(printAreaRef.current, `مجوز کار تایید شده - ${activeSelectedPermit?.id || 'PTW'}`);
+    } else {
+      window.print();
+    }
   };
 
   const handleDownloadPDF = async () => {
@@ -67,48 +73,6 @@ export default function ApprovedPermitsPrintModal({
 
   const isColor = colorMode === 'COLOR';
 
-  const theme = isColor
-    ? {
-        borderMain: '#0f172a',
-        borderSub: '#cbd5e1',
-        headerRedBg: '#dc2626',
-        headerRedText: '#ffffff',
-        headerYellowText: '#fef08a',
-        bannerHseBg: 'rgba(255,255,255,0.2)',
-        secBg: '#1e293b',
-        secText: '#ffffff',
-        tableRowBg: '#f8fafc',
-        metaRowBg: '#fefce8',
-        boxBg: '#ffffff',
-        textColor: '#0f172a',
-        badgeSuccessBg: '#ecfdf5',
-        badgeSuccessText: '#065f46',
-        cardHazardBg: '#fff1f2',
-        cardHazardText: '#881337',
-        cardPpeBg: '#f0f9ff',
-        cardPpeText: '#075985'
-      }
-    : {
-        borderMain: '#000000',
-        borderSub: '#000000',
-        headerRedBg: '#f1f5f9',
-        headerRedText: '#000000',
-        headerYellowText: '#000000',
-        bannerHseBg: '#e2e8f0',
-        secBg: '#e2e8f0',
-        secText: '#000000',
-        tableRowBg: '#ffffff',
-        metaRowBg: '#ffffff',
-        boxBg: '#ffffff',
-        textColor: '#000000',
-        badgeSuccessBg: '#f1f5f9',
-        badgeSuccessText: '#000000',
-        cardHazardBg: '#ffffff',
-        cardHazardText: '#000000',
-        cardPpeBg: '#ffffff',
-        cardPpeText: '#000000'
-      };
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-2 sm:p-4 dir-rtl animate-in fade-in duration-200">
       <div className="bg-[#141417] border border-white/20 rounded-xl w-full max-w-6xl max-h-[95vh] flex flex-col shadow-2xl overflow-hidden">
@@ -127,7 +91,7 @@ export default function ApprovedPermitsPrintModal({
                 </span>
               </h2>
               <p className="text-xs text-white/60 font-vazir mt-0.5">
-                تولید سند فیزیکی با ابعاد متناسب، خوانایی بالا و چک‌لیست امضاها
+                قالب کاملاً متحد با فرم رسمی دانیال استیل، چاپ تمیز و فیت ۱ صفحه‌ای A4
               </p>
             </div>
           </div>
@@ -345,417 +309,21 @@ export default function ApprovedPermitsPrintModal({
               </div>
             )}
 
-            {/* Formal Printable Document Layout - Upscaled for perfect A4 fit */}
+            {/* Formal Printable Document Layout - 100% Unified with BlankPermit */}
             {activeSelectedPermit ? (
-              <div
-                ref={printAreaRef}
-                className="printable-area font-vazir text-[10px] leading-snug select-text"
-                style={{
-                  backgroundColor: '#ffffff',
-                  color: theme.textColor,
-                  width: '100%',
-                  maxWidth: '210mm',
-                  minHeight: '292mm',
-                  padding: '16px 20px',
-                  margin: '0 auto',
-                  boxSizing: 'border-box',
-                  border: `2px solid ${theme.borderMain}`,
-                  direction: 'rtl'
-                }}
-              >
-                {/* 1. Header Table */}
-                <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '5px' }}>
-                  <tbody>
-                    <tr>
-                      <td
-                        style={{
-                          width: '28%',
-                          padding: '6px 8px',
-                          backgroundColor: theme.headerRedBg,
-                          color: theme.headerRedText,
-                          borderLeft: `2px solid ${theme.borderMain}`,
-                          textAlign: 'center',
-                          verticalAlign: 'middle',
-                          fontWeight: 'bold',
-                          fontSize: '10px'
-                        }}
-                      >
-                        <div style={{ color: theme.headerYellowText, fontWeight: 'bold' }}>آتش‌نشانی: ۱۲۵ | اورژانس: ۱۱۵</div>
-                        <div style={{ fontSize: '10px', marginTop: '3px', fontWeight: 'bold' }}>
-                          داخلی ایمنی و بهداشت (HSE): <span style={{ color: theme.headerYellowText }}>۳۵۱۴</span>
-                        </div>
-                      </td>
-                      <td
-                        style={{
-                          width: '46%',
-                          padding: '6px 8px',
-                          borderLeft: `2px solid ${theme.borderMain}`,
-                          textAlign: 'center',
-                          verticalAlign: 'middle',
-                          backgroundColor: '#ffffff'
-                        }}
-                      >
-                        <div style={{ fontSize: '14px', fontWeight: '900', color: '#000000' }}>شرکت گروه صنعتی دانیال استیل</div>
-                        <div style={{ fontSize: '12px', fontWeight: 'bold', color: isColor ? '#1e3a8a' : '#000000', marginTop: '3px' }}>
-                          فرم رسمی مجوز انجام کار (PTW) - نسخه واحد HSE
-                        </div>
-                      </td>
-                      <td
-                        style={{
-                          width: '26%',
-                          padding: '6px 8px',
-                          textAlign: 'center',
-                          verticalAlign: 'middle',
-                          backgroundColor: theme.badgeSuccessBg,
-                          color: theme.badgeSuccessText,
-                          fontWeight: 'bold',
-                          fontSize: '10.5px'
-                        }}
-                      >
-                        تاییدیه ایمنی HSE ✅
-                      </td>
-                    </tr>
-                    <tr style={{ borderTop: `1px solid ${theme.borderSub}`, backgroundColor: theme.metaRowBg, fontSize: '9.5px', textAlign: 'center' }}>
-                      <td style={{ padding: '4px 8px', borderLeft: `1px solid ${theme.borderSub}`, textAlign: 'right' }}>
-                        کد فرم: <span style={{ fontFamily: 'monospace', fontWeight: 'bold' }}>{activeSelectedPermit.formCode || 'F-HS-04-00'}</span>
-                      </td>
-                      <td style={{ padding: '4px 8px', borderLeft: `1px solid ${theme.borderSub}` }}>
-                        شماره پرمیت: <strong style={{ color: isColor ? '#dc2626' : '#000000', fontFamily: 'monospace' }}>{activeSelectedPermit.id}</strong> | سریال: <span style={{ fontFamily: 'monospace' }}>{activeSelectedPermit.serialNumber || 'DS-9001'}</span>
-                      </td>
-                      <td style={{ padding: '4px 8px', fontWeight: 'bold' }}>
-                        وضعیت: <span style={{ color: isColor ? '#047857' : '#000000' }}>{activeSelectedPermit.status}</span>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-
-                {/* 2. General Information Table */}
-                <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '5px' }}>
-                  <tbody>
-                    <tr>
-                      <td
-                        colSpan={4}
-                        style={{
-                          backgroundColor: theme.secBg,
-                          color: theme.secText,
-                          padding: '3.5px 8px',
-                          fontWeight: 'bold',
-                          fontSize: '10.5px'
-                        }}
-                      >
-                        <div style={{ display: 'table', width: '100%' }}>
-                          <div style={{ display: 'table-cell', textAlign: 'right' }}>
-                            ❶ اطلاعات عمومی فعالیت و تجهیز:
-                          </div>
-                          <div style={{ display: 'table-cell', textAlign: 'left', fontSize: '9px' }}>
-                            سابقه حادثه قبلی: {activeSelectedPermit.hasIncidentHistory ? 'بله ☒' : 'خیر ☐'}
-                          </div>
-                        </div>
-                      </td>
-                    </tr>
-                    <tr style={{ backgroundColor: theme.tableRowBg, fontSize: '9px', fontWeight: 'bold', textAlign: 'center', borderBottom: `1px solid ${theme.borderSub}` }}>
-                      <td style={{ width: '25%', padding: '4px', borderLeft: `1px solid ${theme.borderSub}` }}>ناحیه: {activeSelectedPermit.area || 'تولید اصلی'}</td>
-                      <td style={{ width: '25%', padding: '4px', borderLeft: `1px solid ${theme.borderSub}` }}>واحد: {activeSelectedPermit.unit || activeSelectedPermit.location}</td>
-                      <td style={{ width: '25%', padding: '4px', borderLeft: `1px solid ${theme.borderSub}` }}>قسمت: {activeSelectedPermit.section || 'خط نورد/پرس'}</td>
-                      <td style={{ width: '25%', padding: '4px' }}>تجهیز: {activeSelectedPermit.equipmentCode || 'EQ-4001'}</td>
-                    </tr>
-                    <tr style={{ backgroundColor: '#ffffff', fontSize: '9.5px', borderBottom: `1px solid ${theme.borderSub}` }}>
-                      <td colSpan={4} style={{ padding: '5px 8px', textAlign: 'right' }}>
-                        <strong style={{ color: isColor ? '#1e3a8a' : '#000000' }}>عنوان کار:</strong> {activeSelectedPermit.title}
-                        <div style={{ marginTop: '3px' }}>
-                          <strong style={{ color: isColor ? '#1e3a8a' : '#000000' }}>شرح دقیق فعالیت:</strong> {activeSelectedPermit.description}
-                        </div>
-                      </td>
-                    </tr>
-                    <tr style={{ backgroundColor: theme.tableRowBg, fontSize: '9px' }}>
-                      <td colSpan={2} style={{ padding: '4px 8px', borderLeft: `1px solid ${theme.borderSub}`, textAlign: 'right' }}>
-                        <strong>واحد / شرکت متقاضی:</strong> {activeSelectedPermit.companyName || activeSelectedPermit.requestedBy}
-                      </td>
-                      <td colSpan={2} style={{ padding: '4px 8px', textAlign: 'right' }}>
-                        <strong>سرپرست کار:</strong> {activeSelectedPermit.requestedBy}
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-
-                {/* 3. Validity & Time Schedule */}
-                <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '5px' }}>
-                  <tbody>
-                    <tr>
-                      <td
-                        colSpan={3}
-                        style={{
-                          backgroundColor: theme.secBg,
-                          color: theme.secText,
-                          padding: '3.5px 8px',
-                          fontWeight: 'bold',
-                          fontSize: '10.5px',
-                          textAlign: 'right'
-                        }}
-                      >
-                        ❷ اعتبار و زمان‌بندی مجوز (تقویم رسمی):
-                      </td>
-                    </tr>
-                    <tr style={{ backgroundColor: isColor ? '#ecfdf5' : '#ffffff', fontSize: '9.5px', fontWeight: 'bold', textAlign: 'center' }}>
-                      <td style={{ width: '33.3%', padding: '5px 8px', borderLeft: `1px solid ${theme.borderSub}` }}>
-                        تاریخ ایجاد: {formatJalali(activeSelectedPermit.createdAt)}
-                      </td>
-                      <td style={{ width: '33.3%', padding: '5px 8px', borderLeft: `1px solid ${theme.borderSub}` }}>
-                        از ساعت: {formatJalali(activeSelectedPermit.startTime)}
-                      </td>
-                      <td style={{ width: '33.4%', padding: '5px 8px' }}>
-                        تا ساعت: {formatJalali(activeSelectedPermit.endTime)}
-                        {activeSelectedPermit.extendedUntil && (
-                          <span style={{ color: isColor ? '#dc2626' : '#000000', marginRight: '4px' }}>(تمدید: {formatJalali(activeSelectedPermit.extendedUntil)})</span>
-                        )}
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-
-                {/* 4. Hazards and PPE Table */}
-                <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '5px' }}>
-                  <tbody>
-                    <tr>
-                      <td
-                        colSpan={2}
-                        style={{
-                          backgroundColor: theme.secBg,
-                          color: theme.secText,
-                          padding: '3.5px 8px',
-                          fontWeight: 'bold',
-                          fontSize: '10.5px',
-                          textAlign: 'right'
-                        }}
-                      >
-                        ❸ چک‌لیست مخاطرات شناسایی شده و تجهیزات حفاظت فردی (PPE):
-                      </td>
-                    </tr>
-                    <tr>
-                      {/* Hazards */}
-                      <td
-                        style={{
-                          width: '50%',
-                          padding: '6px 8px',
-                          borderLeft: `2px solid ${theme.borderMain}`,
-                          backgroundColor: theme.cardHazardBg,
-                          color: theme.cardHazardText,
-                          verticalAlign: 'top',
-                          fontSize: '9px'
-                        }}
-                      >
-                        <div style={{ fontWeight: 'bold', marginBottom: '3px', fontSize: '9.5px', color: isColor ? '#9a3412' : '#000000' }}>
-                          ⚠️ خطرات شناسایی شده فعالیت:
-                        </div>
-                        <div style={{ lineHeight: '1.5', fontWeight: 'bold' }}>
-                          {activeSelectedPermit.hazards && activeSelectedPermit.hazards.length > 0 ? (
-                            activeSelectedPermit.hazards.map((h, i) => (
-                              <span key={i} style={{ display: 'inline-block', marginLeft: '8px' }}>
-                                ✓ {h}
-                              </span>
-                            ))
-                          ) : (
-                            <span>مخاطره ویژه‌ای ثبت نشده است.</span>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* PPE */}
-                      <td
-                        style={{
-                          width: '50%',
-                          padding: '6px 8px',
-                          backgroundColor: theme.cardPpeBg,
-                          color: theme.cardPpeText,
-                          verticalAlign: 'top',
-                          fontSize: '9px'
-                        }}
-                      >
-                        <div style={{ fontWeight: 'bold', marginBottom: '3px', fontSize: '9.5px', color: isColor ? '#0369a1' : '#000000' }}>
-                          🛡️ تجهیزات حفاظت فردی الزامی (PPE):
-                        </div>
-                        <div style={{ lineHeight: '1.5', fontWeight: 'bold' }}>
-                          {activeSelectedPermit.ppe && activeSelectedPermit.ppe.length > 0 ? (
-                            activeSelectedPermit.ppe.map((p, i) => (
-                              <span key={i} style={{ display: 'inline-block', marginLeft: '8px' }}>
-                                ✓ {p}
-                              </span>
-                            ))
-                          ) : (
-                            <span>تجهیزات عمومی سایت</span>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-
-                {/* 5. LOTO Table */}
-                <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '5px' }}>
-                  <tbody>
-                    <tr>
-                      <td
-                        style={{
-                          backgroundColor: theme.secBg,
-                          color: theme.secText,
-                          padding: '3.5px 8px',
-                          fontWeight: 'bold',
-                          fontSize: '10.5px'
-                        }}
-                      >
-                        <div style={{ display: 'table', width: '100%' }}>
-                          <div style={{ display: 'table-cell', textAlign: 'right' }}>
-                            ❹ ایزولاسیون و قفل‌های ایمنی (LOTO):
-                          </div>
-                          <div style={{ display: 'table-cell', textAlign: 'left', fontSize: '9px' }}>
-                            {activeSelectedPermit.loto?.required ? 'نیازمند LOTO ☑' : 'بدون نیاز به LOTO ☐'}
-                          </div>
-                        </div>
-                      </td>
-                    </tr>
-                    {activeSelectedPermit.loto?.required && (
-                      <tr style={{ backgroundColor: isColor ? '#fff1f2' : '#ffffff', fontSize: '9px', textAlign: 'center', fontWeight: 'bold' }}>
-                        <td style={{ padding: '4px 8px' }}>
-                          تجهیز: {activeSelectedPermit.loto.equipment} &nbsp;|&nbsp; شماره قفل: {activeSelectedPermit.loto.lockNumber} &nbsp;|&nbsp; وضعیت: {activeSelectedPermit.loto.status}
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-
-                {/* 6. Multi-Stage Digital Signatures Table */}
-                <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '5px' }}>
-                  <tbody>
-                    <tr>
-                      <td
-                        colSpan={3}
-                        style={{
-                          backgroundColor: theme.secBg,
-                          color: theme.secText,
-                          padding: '3.5px 8px',
-                          fontWeight: 'bold',
-                          fontSize: '10.5px',
-                          textAlign: 'right'
-                        }}
-                      >
-                        ❺ تایید نهایی، تعهدات و امضاهای دیجیتال مسئولین مربوطه:
-                      </td>
-                    </tr>
-                    <tr style={{ backgroundColor: '#ffffff' }}>
-                      {/* Stage 1: Applicant */}
-                      <td
-                        style={{
-                          width: '33.3%',
-                          padding: '6px',
-                          borderLeft: `1px solid ${theme.borderSub}`,
-                          verticalAlign: 'top',
-                          textAlign: 'center'
-                        }}
-                      >
-                        <div style={{ fontWeight: 'bold', fontSize: '9.5px', color: isColor ? '#e11d48' : '#000000' }}>
-                          مرحله ۱: درخواست واحد متقاضی
-                        </div>
-                        <div style={{ fontSize: '9px', fontWeight: 'bold', marginTop: '3px' }}>
-                          {activeSelectedPermit.applicantSignedBy || activeSelectedPermit.requestedBy}
-                        </div>
-                        <div style={{ borderTop: `1px dashed ${theme.borderSub}`, marginTop: '5px', paddingTop: '3px', minHeight: '44px' }}>
-                          {(activeSelectedPermit.applicantSignature || activeSelectedPermit.productionSignature) ? (
-                            <div>
-                              <img
-                                src={activeSelectedPermit.applicantSignature || activeSelectedPermit.productionSignature}
-                                alt="امضاء متقاضی"
-                                style={{ maxHeight: '34px', margin: '0 auto', display: 'block' }}
-                              />
-                              <div style={{ fontSize: '7.5px', fontFamily: 'monospace', color: '#64748b', marginTop: '2px' }}>
-                                {formatJalali(activeSelectedPermit.applicantSignedAt)}
-                              </div>
-                            </div>
-                          ) : (
-                            <span style={{ fontSize: '8.5px', color: '#94a3b8' }}>امضا نشده</span>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* HSE Clearance */}
-                      <td
-                        style={{
-                          width: '33.3%',
-                          padding: '6px',
-                          borderLeft: `1px solid ${theme.borderSub}`,
-                          verticalAlign: 'top',
-                          textAlign: 'center'
-                        }}
-                      >
-                        <div style={{ fontWeight: 'bold', fontSize: '9.5px', color: isColor ? '#059669' : '#000000' }}>
-                          نظریه ایمنی و HSE (اعلام بلامانع بودن)
-                        </div>
-                        <div style={{ fontSize: '9px', fontWeight: 'bold', marginTop: '3px' }}>
-                          {activeSelectedPermit.hseApprovedBy || 'کارشناس ایمنی HSE'}
-                        </div>
-                        <div style={{ borderTop: `1px dashed ${theme.borderSub}`, marginTop: '5px', paddingTop: '3px', minHeight: '44px' }}>
-                          {activeSelectedPermit.hseSignature ? (
-                            <div>
-                              <img
-                                src={activeSelectedPermit.hseSignature}
-                                alt="امضاء HSE"
-                                style={{ maxHeight: '34px', margin: '0 auto', display: 'block' }}
-                              />
-                              <div style={{ fontSize: '7.5px', fontFamily: 'monospace', color: isColor ? '#047857' : '#000000', marginTop: '2px' }}>
-                                {formatJalali(activeSelectedPermit.hseApprovedAt)}
-                              </div>
-                            </div>
-                          ) : (
-                            <span style={{ fontSize: '8.5px', color: '#94a3b8' }}>امضا نشده</span>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* Stage 2 / Final Approval */}
-                      <td
-                        style={{
-                          width: '33.4%',
-                          padding: '6px',
-                          verticalAlign: 'top',
-                          textAlign: 'center'
-                        }}
-                      >
-                        <div style={{ fontWeight: 'bold', fontSize: '9.5px', color: isColor ? '#2563eb' : '#000000' }}>
-                          مرحله ۲: تایید نهایی و شروع کار
-                        </div>
-                        <div style={{ fontSize: '9px', fontWeight: 'bold', marginTop: '3px' }}>
-                          {activeSelectedPermit.issuedBy || 'سرپرست بهره‌برداری / مدیر کارخانه'}
-                        </div>
-                        <div style={{ borderTop: `1px dashed ${theme.borderSub}`, marginTop: '5px', paddingTop: '3px', minHeight: '44px' }}>
-                          {activeSelectedPermit.foremanSignature ? (
-                            <div>
-                              <img
-                                src={activeSelectedPermit.foremanSignature}
-                                alt="امضاء مدیر"
-                                style={{ maxHeight: '34px', margin: '0 auto', display: 'block' }}
-                              />
-                              <div style={{ fontSize: '7.5px', fontFamily: 'monospace', color: isColor ? '#2563eb' : '#000000', marginTop: '2px' }}>
-                                {formatJalali(activeSelectedPermit.foremanSignedAt)}
-                              </div>
-                            </div>
-                          ) : (
-                            <span style={{ fontSize: '8.5px', color: '#94a3b8' }}>امضا نشده</span>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-
-                {/* Footer note */}
-                <div style={{ marginTop: '5px', textAlign: 'center', fontSize: '9px', color: '#64748b' }}>
-                  سامانه مدیریت یکپارچه مجوزهای انجام کار (PTW & LOTO) - شرکت گروه صنعتی دانیال استیل
-                </div>
+              <div ref={printAreaRef} className="w-full flex justify-center">
+                <UnifiedPermitDocument
+                  permit={activeSelectedPermit}
+                  isBlank={false}
+                  colorMode={colorMode}
+                />
               </div>
             ) : (
               <div className="p-12 text-center text-white/50 font-vazir">
-                پرمیتی برای نمایش انتخاب نشده است.
+                لطفاً یک پرمیت را از لیست سمت راست انتخاب نمایید.
               </div>
             )}
+
           </div>
         </div>
 
