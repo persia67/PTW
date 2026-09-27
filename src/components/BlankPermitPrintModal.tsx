@@ -1,7 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { X, Printer, Download, FileText, CheckCircle2, ShieldAlert, PhoneCall, Sparkles, HelpCircle, Layers, Eye, Palette } from 'lucide-react';
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas-pro';
+import { X, Printer, Download, FileText, Palette } from 'lucide-react';
+import { exportElementToPdf } from '../utils/pdfExport';
 
 interface BlankPermitPrintModalProps {
   onClose: () => void;
@@ -10,7 +9,6 @@ interface BlankPermitPrintModalProps {
 export default function BlankPermitPrintModal({ onClose }: BlankPermitPrintModalProps) {
   const printAreaRef = useRef<HTMLDivElement>(null);
   const [isExporting, setIsExporting] = useState(false);
-  const [includeGuidelines, setIncludeGuidelines] = useState(false);
   const [blankFormCode, setBlankFormCode] = useState('F-HS-04-00');
   const [colorMode, setColorMode] = useState<'COLOR' | 'BW'>('COLOR');
 
@@ -22,51 +20,13 @@ export default function BlankPermitPrintModal({ onClose }: BlankPermitPrintModal
     if (!printAreaRef.current) return;
     setIsExporting(true);
     try {
-      const canvas = await html2canvas(printAreaRef.current, {
-        scale: 2.5, // High resolution for crisp A4 print
-        useCORS: true,
-        logging: false,
-        backgroundColor: '#ffffff',
-        onclone: (clonedDoc) => {
-          // Replace modern CSS color spaces if any
-          const styleElements = clonedDoc.querySelectorAll('style');
-          styleElements.forEach((style) => {
-            if (style.textContent) {
-              style.textContent = style.textContent
-                .replace(/oklch\([^)]+\)/gi, '#1e293b')
-                .replace(/oklab\([^)]+\)/gi, '#1e293b');
-            }
-          });
-          const allElements = clonedDoc.querySelectorAll('*');
-          allElements.forEach((el) => {
-            const htmlEl = el as HTMLElement;
-            if (htmlEl.style) {
-              const cssText = htmlEl.style.cssText;
-              if (cssText) {
-                htmlEl.style.cssText = cssText
-                  .replace(/oklch\([^)]+\)/gi, '#1e293b')
-                  .replace(/oklab\([^)]+\)/gi, '#1e293b');
-              }
-            }
-          });
-        }
+      await exportElementToPdf(printAreaRef.current, {
+        fileName: `DanialSteel-Blank-PTW-Form-${blankFormCode}-${colorMode}.pdf`,
+        scale: 2.5
       });
-
-      const imgData = canvas.toDataURL('image/jpeg', 0.98);
-      const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: 'a4'
-      });
-
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
-
-      pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight);
-      pdf.save(`DanialSteel-Blank-PTW-Form-${blankFormCode}-${colorMode}.pdf`);
     } catch (error) {
       console.error('Error generating PDF:', error);
-      alert('خطا در خروجی خودکار PDF. لطفاً از گزینه "چاپ نسخه A4" در مرورگر استفاده کرده و مقصد را Save as PDF قرار دهید.');
+      alert('خطا در ایجاد خودکار PDF. لطفاً از گزینه "چاپ نسخه A4" در مرورگر استفاده کرده و مقصد را Save as PDF قرار دهید.');
     } finally {
       setIsExporting(false);
     }
@@ -74,9 +34,88 @@ export default function BlankPermitPrintModal({ onClose }: BlankPermitPrintModal
 
   const isColor = colorMode === 'COLOR';
 
+  // Palette variables for 100% stable inline rendering
+  const theme = isColor
+    ? {
+        borderMain: '#0f172a',
+        borderSub: '#cbd5e1',
+        headerRedBg: '#dc2626',
+        headerRedText: '#ffffff',
+        headerYellowText: '#fef08a',
+        bannerHseBg: 'rgba(255,255,255,0.2)',
+        sec1Bg: '#1e293b',
+        sec1Text: '#ffffff',
+        sec2Bg: '#d97706',
+        sec2Text: '#ffffff',
+        sec3Bg: '#312e81',
+        sec3Text: '#ffffff',
+        sec4Bg: '#1e293b',
+        sec4Text: '#ffffff',
+        sec5Bg: '#b45309',
+        sec5Text: '#ffffff',
+        sec6Bg: '#0f766e',
+        sec6Text: '#ffffff',
+        sec7Bg: '#1e293b',
+        sec7Text: '#ffffff',
+        sec8Bg: '#dc2626',
+        sec8Text: '#ffffff',
+        sec9Bg: '#1e293b',
+        sec9Text: '#ffffff',
+        sec10Bg: '#334155',
+        sec10Text: '#ffffff',
+        cardHazardBg: '#fff1f2',
+        cardHazardBorder: '#fecdd3',
+        cardHazardText: '#881337',
+        cardPpeBg: '#f0f9ff',
+        cardPpeBorder: '#bae6fd',
+        cardPpeText: '#075985',
+        tableRowBg: '#f8fafc',
+        metaRowBg: '#fefce8',
+        boxBg: '#ffffff',
+        textColor: '#0f172a'
+      }
+    : {
+        borderMain: '#000000',
+        borderSub: '#000000',
+        headerRedBg: '#f1f5f9',
+        headerRedText: '#000000',
+        headerYellowText: '#000000',
+        bannerHseBg: '#e2e8f0',
+        sec1Bg: '#e2e8f0',
+        sec1Text: '#000000',
+        sec2Bg: '#e2e8f0',
+        sec2Text: '#000000',
+        sec3Bg: '#e2e8f0',
+        sec3Text: '#000000',
+        sec4Bg: '#e2e8f0',
+        sec4Text: '#000000',
+        sec5Bg: '#e2e8f0',
+        sec5Text: '#000000',
+        sec6Bg: '#e2e8f0',
+        sec6Text: '#000000',
+        sec7Bg: '#e2e8f0',
+        sec7Text: '#000000',
+        sec8Bg: '#e2e8f0',
+        sec8Text: '#000000',
+        sec9Bg: '#e2e8f0',
+        sec9Text: '#000000',
+        sec10Bg: '#e2e8f0',
+        sec10Text: '#000000',
+        cardHazardBg: '#ffffff',
+        cardHazardBorder: '#000000',
+        cardHazardText: '#000000',
+        cardPpeBg: '#ffffff',
+        cardPpeBorder: '#000000',
+        cardPpeText: '#000000',
+        tableRowBg: '#ffffff',
+        metaRowBg: '#ffffff',
+        boxBg: '#ffffff',
+        textColor: '#000000'
+      };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-2 sm:p-4 dir-rtl animate-in fade-in duration-200">
-      <div className="bg-[#141417] border border-white/20 rounded-xl w-full max-w-5xl max-h-[94vh] flex flex-col shadow-2xl overflow-hidden">
+      <div className="bg-[#141417] border border-white/20 rounded-xl w-full max-w-5xl max-h-[95vh] flex flex-col shadow-2xl overflow-hidden">
         
         {/* Modal Header */}
         <div className="p-3.5 sm:p-4 bg-[#1a1a20] border-b border-white/10 flex items-center justify-between shrink-0 print:hidden">
@@ -87,14 +126,14 @@ export default function BlankPermitPrintModal({ onClose }: BlankPermitPrintModal
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-sm sm:text-base font-black text-white font-vazir">
-                  فرم رسمی مجوز انجام کار (PTW & LOTO) - چاپ رنگی و استاندارد A4
+                  فرم رسمی مجوز انجام کار (PTW & LOTO) - چاپ استاندارد A4 (فیت کامل)
                 </h2>
                 <span className="bg-[#ff4d00] text-black text-[0.65rem] font-mono px-2 py-0.5 rounded font-black">
-                  A4 COLOR READY
+                  A4 FULL FIT
                 </span>
               </div>
               <p className="text-[0.7rem] text-white/60 font-vazir mt-0.5">
-                طراحی شده ویژه پرینترهای رنگی با تفکیک بصری زون‌ها، علائم هشدار و کادربندی‌های حرفه‌ای صنعتی
+                فونت‌های خوانا، ابعاد درشت‌تر و متناسب با ابعاد کاغذ ۲۹۷×۲۱۰ میلی‌متر
               </p>
             </div>
           </div>
@@ -125,7 +164,7 @@ export default function BlankPermitPrintModal({ onClose }: BlankPermitPrintModal
                 }`}
               >
                 <Palette className="w-3.5 h-3.5" />
-                <span>چاپ تمام‌رنگی شکیل (پیش‌فرض)</span>
+                <span>چاپ تمام‌رنگی شکیل</span>
               </button>
               <button
                 type="button"
@@ -137,7 +176,7 @@ export default function BlankPermitPrintModal({ onClose }: BlankPermitPrintModal
                 }`}
               >
                 <Printer className="w-3.5 h-3.5" />
-                <span>سیاه‌وسفید اکونومی</span>
+                <span>سیاه‌وسفید صنعتی (اکونومی)</span>
               </button>
             </div>
 
@@ -151,36 +190,26 @@ export default function BlankPermitPrintModal({ onClose }: BlankPermitPrintModal
                 placeholder="F-HS-04-00"
               />
             </div>
-
-            <label className="flex items-center gap-1.5 cursor-pointer select-none text-[0.7rem] text-white/70 hover:text-white">
-              <input
-                type="checkbox"
-                checked={includeGuidelines}
-                onChange={(e) => setIncludeGuidelines(e.target.checked)}
-                className="accent-[#ff4d00] cursor-pointer rounded"
-              />
-              <span>راهنمای ایمنی زیر فرم</span>
-            </label>
           </div>
 
           <div className="flex items-center gap-2">
             <button
               onClick={handlePrint}
               className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded flex items-center gap-1.5 cursor-pointer shadow-md transition-all active:scale-95"
-              title="چاپ فوری برگه A4 با چاپگر"
+              title="چاپ فوری برگه A4 با چاپگر مرورگر"
             >
               <Printer className="w-4 h-4" />
-              <span>چاپ نسخه A4</span>
+              <span>چاپ نسخه A4 (مرورگر)</span>
             </button>
 
             <button
               onClick={handleDownloadPDF}
               disabled={isExporting}
               className="px-3.5 py-1.5 bg-[#ff4d00] hover:bg-[#ff661a] text-black font-black rounded flex items-center gap-1.5 cursor-pointer shadow-md transition-all active:scale-95 disabled:opacity-50"
-              title="دریافت فایل PDF با وضوح بالا"
+              title="دریافت مستقیم فایل PDF"
             >
               <Download className="w-4 h-4" />
-              <span>{isExporting ? 'آماده‌سازی...' : 'دانلود PDF رنگی'}</span>
+              <span>{isExporting ? 'درحال ساخت PDF...' : isColor ? 'دانلود PDF رنگی' : 'دانلود PDF سیاه‌وسفید'}</span>
             </button>
           </div>
         </div>
@@ -188,538 +217,650 @@ export default function BlankPermitPrintModal({ onClose }: BlankPermitPrintModal
         {/* Scrollable Preview Area */}
         <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-[#1a1a20] flex justify-center print:p-0 print:bg-white print:overflow-visible">
           
-          {/* Printable A4 Container */}
+          {/* Printable A4 Container using 100% Table Architecture - Upscaled for perfect A4 fit */}
           <div
             ref={printAreaRef}
-            className={`printable-area ${!isColor ? 'print-high-contrast' : ''} bg-white text-slate-950 font-vazir text-[9.5px] leading-tight border-2 border-slate-900 w-full max-w-[210mm] min-h-[297mm] p-4 sm:p-6 mx-auto shadow-2xl print:shadow-none print:border-none print:p-1.5 print:m-0 box-border select-text`}
-            style={{ minHeight: '290mm' }}
+            className="printable-area font-vazir text-[10px] leading-snug select-text"
+            style={{
+              backgroundColor: '#ffffff',
+              color: theme.textColor,
+              width: '100%',
+              maxWidth: '210mm',
+              minHeight: '292mm',
+              padding: '12px 16px',
+              margin: '0 auto',
+              boxSizing: 'border-box',
+              border: `2px solid ${theme.borderMain}`,
+              direction: 'rtl'
+            }}
           >
-            {/* Top Official Header Table */}
-            <table className="w-full border-2 border-slate-900 text-center mb-2 border-collapse bg-white">
+            {/* 1. TOP HEADER TABLE */}
+            <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '5px' }}>
               <tbody>
-                <tr className="border-b-2 border-slate-900">
-                  {/* Emergency Numbers Banner - Clean, high contrast, no dark block */}
-                  <td className={`w-[28%] p-2 ${isColor ? 'bg-red-50/90 text-red-950 border-red-700' : 'bg-gray-50 text-black border-black'} border-r-2 border-slate-900 leading-normal text-right`}>
-                    <div className="flex items-center justify-between border-b border-red-200 pb-1 mb-1">
-                      <span className="font-black text-[10px] text-red-700 flex items-center gap-1">
-                        <span>🚨</span>
-                        <span>شماره‌های اضطراری کارخانه:</span>
-                      </span>
+                <tr>
+                  {/* Emergency Numbers Banner */}
+                  <td
+                    style={{
+                      width: '28%',
+                      padding: '6px 8px',
+                      backgroundColor: theme.headerRedBg,
+                      color: theme.headerRedText,
+                      borderLeft: `2px solid ${theme.borderMain}`,
+                      textAlign: 'center',
+                      verticalAlign: 'middle',
+                      fontWeight: 'bold',
+                      fontSize: '10px'
+                    }}
+                  >
+                    <div style={{ color: theme.headerYellowText, fontWeight: 'bold', fontSize: '10.5px' }}>🚨 شماره‌های اضطراری کارخانه:</div>
+                    <div style={{ fontSize: '11px', marginTop: '3px', fontWeight: '900' }}>
+                      آتش‌نشانی: <span style={{ color: theme.headerYellowText }}>۱۲۵</span> | اورژانس: <span style={{ color: theme.headerYellowText }}>۱۱۵</span>
                     </div>
-                    <div className="text-[10px] font-mono font-black flex justify-between items-center text-slate-950 py-0.5">
-                      <span>آتش‌نشانی: <strong className="text-red-700 text-[11px]">۱۲۵</strong></span>
-                      <span className="text-slate-400">|</span>
-                      <span>اورژانس: <strong className="text-red-700 text-[11px]">۱۱۵</strong></span>
-                    </div>
-                    <div className="text-[9.5px] font-black mt-1 bg-red-100/80 border border-red-300 text-red-950 rounded px-1.5 py-0.5 flex justify-between items-center">
-                      <span>داخلی ایمنی (HSE):</span>
-                      <strong className="font-mono text-[11px] text-red-900">۳۵۱۴</strong>
+                    <div
+                      style={{
+                        backgroundColor: theme.bannerHseBg,
+                        color: theme.headerRedText,
+                        fontSize: '9.5px',
+                        padding: '2px 6px',
+                        borderRadius: '4px',
+                        marginTop: '4px',
+                        display: 'inline-block'
+                      }}
+                    >
+                      داخلی HSE: <span style={{ color: theme.headerYellowText, fontWeight: '900' }}>۳۵۱۴</span>
                     </div>
                   </td>
 
                   {/* Company & Title Header */}
-                  <td className="w-[46%] p-2 border-r-2 border-slate-900 bg-white">
-                    <div className="text-sm font-black text-slate-950">شرکت گروه صنعتی دانیال استیل</div>
-                    <div className={`text-[12px] font-black mt-0.5 ${isColor ? 'text-slate-900' : 'text-black'}`}>
+                  <td
+                    style={{
+                      width: '46%',
+                      padding: '6px 8px',
+                      borderLeft: `2px solid ${theme.borderMain}`,
+                      textAlign: 'center',
+                      verticalAlign: 'middle',
+                      backgroundColor: '#ffffff'
+                    }}
+                  >
+                    <div style={{ fontSize: '14px', fontWeight: '900', color: '#000000' }}>شرکت گروه صنعتی دانیال استیل</div>
+                    <div style={{ fontSize: '12px', fontWeight: 'bold', color: isColor ? '#1e3a8a' : '#000000', marginTop: '3px' }}>
                       فرم رسمی مجوز انجام کار (Permit To Work - PTW)
                     </div>
-                    <div className="flex items-center justify-center gap-1.5 mt-1">
-                      <span className={`text-[9px] font-black ${isColor ? 'bg-blue-50 text-blue-900 px-2 py-0.5 rounded border border-blue-300' : 'text-black font-bold'}`}>
-                        واحد بهداشت، ایمنی و محیط زیست (HSE)
-                      </span>
-                      <span className={`text-[8.5px] font-bold ${isColor ? 'text-emerald-800' : 'text-black'}`}>
-                        • فرمت استاندارد A4
-                      </span>
+                    <div style={{ fontSize: '9px', fontWeight: 'bold', color: isColor ? '#047857' : '#000000', marginTop: '3px' }}>
+                      واحد بهداشت، ایمنی و محیط زیست (HSE) • نسخه رسمی تک‌برگی
                     </div>
                   </td>
 
                   {/* Doc Code & Revision */}
-                  <td className={`w-[26%] p-2 ${isColor ? 'bg-slate-50 text-slate-900' : 'bg-gray-50 text-black'} border-slate-900 font-bold text-[9.5px] text-right`}>
-                    <div className="font-mono text-[10px] font-black text-slate-950 flex justify-between">
-                      <span>کد سند:</span>
-                      <span className="underline font-mono">{blankFormCode}</span>
-                    </div>
-                    <div className="text-[9px] mt-1 font-mono font-bold flex justify-between text-slate-700">
-                      <span>ویرایش:</span>
-                      <span>۰۳ (صنعتی)</span>
-                    </div>
-                    <div className="text-[8.5px] font-mono font-bold mt-1 flex justify-between text-slate-700">
-                      <span>تاریخ بازنگری:</span>
-                      <span>۱۴۰۳/۰۶/۰۱</span>
-                    </div>
+                  <td
+                    style={{
+                      width: '26%',
+                      padding: '6px 8px',
+                      textAlign: 'center',
+                      verticalAlign: 'middle',
+                      backgroundColor: theme.tableRowBg,
+                      fontSize: '9.5px',
+                      fontWeight: 'bold'
+                    }}
+                  >
+                    <div>کد سند: <span style={{ fontFamily: 'monospace', textDecoration: 'underline', fontWeight: '900' }}>{blankFormCode}</span></div>
+                    <div style={{ marginTop: '3px' }}>ویرایش: ۰۳ (صنعتی)</div>
+                    <div style={{ marginTop: '3px' }}>تاریخ: <span style={{ fontFamily: 'monospace' }}>..../...../&nbsp;&nbsp;14</span></div>
                   </td>
                 </tr>
 
-                {/* Sub-header meta bar */}
-                <tr className={`text-[9.5px] font-mono border-b-2 border-slate-900 ${isColor ? 'bg-slate-100/70 text-slate-900' : 'bg-gray-100 text-black'}`}>
-                  <td className="p-1.5 border-r border-slate-900 text-right font-vazir">
-                    <strong className={isColor ? 'text-slate-900' : 'text-black'}>شماره پرمیت:</strong>{' '}
-                    <span className="font-bold font-mono text-slate-950">DS-PTW-....................</span>
+                {/* Sub-header meta row */}
+                <tr style={{ borderTop: `1px solid ${theme.borderSub}`, backgroundColor: theme.metaRowBg, fontSize: '9.5px' }}>
+                  <td style={{ padding: '4px 8px', borderLeft: `1px solid ${theme.borderSub}`, textAlign: 'right' }}>
+                    <strong style={{ color: isColor ? '#b91c1c' : '#000000' }}>شماره پرمیت:</strong> DS-PTW-....................
                   </td>
-                  <td className="p-1.5 border-r border-slate-900 flex justify-between items-center px-2 font-vazir">
-                    <span><strong>دستور کار (WO):</strong> ....................</span>
-                    <span><strong>تاریخ صدور:</strong> <span className="font-mono font-bold">14.../...../....</span></span>
-                    <span className="font-bold"><strong>شیفت:</strong> ☐ روز &nbsp;☐ شب &nbsp;☐ نوبتکاری</span>
+                  <td style={{ padding: '4px 8px', borderLeft: `1px solid ${theme.borderSub}`, textAlign: 'center' }}>
+                    <strong>دستور کار (WO):</strong> .................... &nbsp;|&nbsp; <strong>تاریخ:</strong> <span style={{ fontFamily: 'monospace' }}>..../...../&nbsp;&nbsp;14</span> &nbsp;|&nbsp; <strong>شیفت:</strong> ☐ روز &nbsp;☐ شب
                   </td>
-                  <td className="p-1.5 text-center font-vazir font-bold">
-                    <span>صفحه ۱ از ۱</span>
+                  <td style={{ padding: '4px 8px', textAlign: 'center', fontWeight: 'bold' }}>
+                    صفحه ۱ از ۱
                   </td>
                 </tr>
               </tbody>
             </table>
 
-            {/* Section 1: General Info */}
-            <div className="border-2 border-slate-900 mb-1.5 text-[9.5px] bg-white">
-              <div className={`${isColor ? 'bg-slate-100 text-slate-950' : 'bg-gray-100 text-black'} px-2 py-1 font-black border-b-2 border-slate-900 flex justify-between items-center`}>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-4 h-4 rounded-full bg-slate-900 text-white flex items-center justify-center text-[9px] font-black">۱</span>
-                  <span className="text-[10px]">مشخصات عمومی و موقعیت استقرار فعالیت:</span>
-                </span>
-                <span className="text-[9px] font-black text-slate-900">
-                  سابقه حادثه قبلی: ☐ بله (پیوست گزارش اقدام اصلاحی) &nbsp;&nbsp; ☐ خیر
-                </span>
-              </div>
+            {/* SECTION 1: GENERAL INFO */}
+            <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '4px' }}>
+              <tbody>
+                <tr>
+                  <td
+                    colSpan={3}
+                    style={{
+                      backgroundColor: theme.sec1Bg,
+                      color: theme.sec1Text,
+                      padding: '2.5px 6px',
+                      fontWeight: 'bold',
+                      fontSize: '10px'
+                    }}
+                  >
+                    <div style={{ display: 'table', width: '100%' }}>
+                      <div style={{ display: 'table-cell', textAlign: 'right' }}>
+                        ❶ مشخصات عمومی و موقعیت استقرار فعالیت:
+                      </div>
+                      <div style={{ display: 'table-cell', textAlign: 'left', fontSize: '8.5px' }}>
+                        سابقه حادثه در این فعالیت: ☐ بله (پیوست اقدامات اصلاحی) &nbsp; ☐ خیر
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+                <tr style={{ backgroundColor: '#ffffff', borderBottom: `1px solid ${theme.borderSub}` }}>
+                  <td style={{ width: '33.3%', padding: '3px 6px', borderLeft: `1px solid ${theme.borderSub}`, textAlign: 'right', fontSize: '9px' }}>
+                    <strong>محل انجام فعالیت:</strong> ....................................
+                  </td>
+                  <td style={{ width: '33.3%', padding: '3px 6px', borderLeft: `1px solid ${theme.borderSub}`, textAlign: 'right', fontSize: '9px' }}>
+                    <strong>قسمت:</strong> ....................................
+                  </td>
+                  <td style={{ width: '33.4%', padding: '3px 6px', textAlign: 'right', fontSize: '9px' }}>
+                    <strong>کد و نام تجهیز:</strong> ....................................
+                  </td>
+                </tr>
+                <tr style={{ backgroundColor: '#ffffff', borderBottom: `1px solid ${theme.borderSub}` }}>
+                  <td colSpan={2} style={{ padding: '3px 6px', borderLeft: `1px solid ${theme.borderSub}`, textAlign: 'right', fontSize: '9px' }}>
+                    <strong style={{ color: isColor ? '#1e3a8a' : '#000000' }}>عنوان مختصر فعالیت:</strong> ....................................................................................................
+                  </td>
+                  <td style={{ padding: '3px 6px', textAlign: 'right', fontSize: '9px' }}>
+                    <strong style={{ color: isColor ? '#1e3a8a' : '#000000' }}>شرکت / واحد متقاضی:</strong> ....................................
+                  </td>
+                </tr>
+                <tr style={{ backgroundColor: '#ffffff', borderBottom: `1px solid ${theme.borderSub}` }}>
+                  <td colSpan={3} style={{ padding: '3px 6px', textAlign: 'right', fontSize: '9px' }}>
+                    <strong>شرح دقیق فعالیت، روش اجرا و ابزارآلات مورد استفاده:</strong>
+                    <div style={{ borderBottom: `1px dashed ${theme.borderSub}`, height: '12px', marginTop: '2px' }}></div>
+                  </td>
+                </tr>
+                <tr style={{ backgroundColor: theme.tableRowBg, fontSize: '8.5px' }}>
+                  <td style={{ padding: '2.5px 6px', borderLeft: `1px solid ${theme.borderSub}`, textAlign: 'right' }}>
+                    <strong>سرپرست و ناظر کار:</strong> ....................................
+                  </td>
+                  <td style={{ padding: '2.5px 6px', borderLeft: `1px solid ${theme.borderSub}`, textAlign: 'right' }}>
+                    <strong>شماره پرسنلی / ملی:</strong> ....................................
+                  </td>
+                  <td style={{ padding: '2.5px 6px', textAlign: 'right' }}>
+                    <strong>شماره تماس مستقیم:</strong> ....................................
+                  </td>
+                </tr>
+              </tbody>
+            </table>
 
-              <div className="grid grid-cols-3 text-center border-b border-slate-900 font-bold divide-x divide-x-reverse divide-slate-400 bg-slate-50/50 p-1 text-slate-950">
-                <div>واحد / خط تولید: ....................................</div>
-                <div>قسمت: ....................................</div>
-                <div>کد و نام تجهیز: ....................................</div>
-              </div>
+            {/* SECTION 2: TIME & VALIDITY */}
+            <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '4px' }}>
+              <tbody>
+                <tr>
+                  <td
+                    colSpan={3}
+                    style={{
+                      backgroundColor: theme.sec2Bg,
+                      color: theme.sec2Text,
+                      padding: '2.5px 6px',
+                      fontWeight: 'bold',
+                      fontSize: '10px'
+                    }}
+                  >
+                    <div style={{ display: 'table', width: '100%' }}>
+                      <div style={{ display: 'table-cell', textAlign: 'right' }}>
+                        ❷ زمان‌بندی و اعتبار مجوز کار (حداکثر یک شیفت کاری):
+                      </div>
+                      <div style={{ display: 'table-cell', textAlign: 'left', fontSize: '8.5px' }}>
+                        اعتبار منحصراً با تکمیل ۳ مرحله امضا معتبر است
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+                <tr style={{ backgroundColor: isColor ? '#fffbeb' : '#ffffff', fontSize: '8.5px', textAlign: 'center', fontWeight: 'bold', borderBottom: `1px solid ${theme.borderSub}` }}>
+                  <td style={{ width: '33.3%', padding: '2.5px 5px', borderLeft: `1px solid ${theme.borderSub}` }}>
+                    شروع: مورخ <span style={{ fontFamily: 'monospace' }}>..../...../&nbsp;&nbsp;14</span> ساعت <span style={{ fontFamily: 'monospace' }}>..... : .....</span>
+                  </td>
+                  <td style={{ width: '33.3%', padding: '2.5px 5px', borderLeft: `1px solid ${theme.borderSub}` }}>
+                    خاتمه: مورخ <span style={{ fontFamily: 'monospace' }}>..../...../&nbsp;&nbsp;14</span> ساعت <span style={{ fontFamily: 'monospace' }}>..... : .....</span>
+                  </td>
+                  <td style={{ width: '33.4%', padding: '2.5px 5px' }}>
+                    تمدید نوبت اول: تا ساعت <span style={{ fontFamily: 'monospace' }}>..... : .....</span> (امضای HSE: .............)
+                  </td>
+                </tr>
+                <tr style={{ backgroundColor: isColor ? '#fffbeb' : '#ffffff', fontSize: '8.5px', textAlign: 'center', fontWeight: 'bold' }}>
+                  <td style={{ width: '33.3%', padding: '2.5px 5px', borderLeft: `1px solid ${theme.borderSub}` }}>
+                    تمدید نوبت دوم: تا ساعت <span style={{ fontFamily: 'monospace' }}>..... : .....</span> (امضای HSE: .............)
+                  </td>
+                  <td style={{ width: '33.3%', padding: '2.5px 5px', borderLeft: `1px solid ${theme.borderSub}` }}>
+                    علت تمدید: ....................................
+                  </td>
+                  <td style={{ width: '33.4%', padding: '2.5px 5px' }}>
+                    تایید و امضای مجدد HSE: ............................
+                  </td>
+                </tr>
+              </tbody>
+            </table>
 
-              <div className="p-1.5 border-b border-slate-300 grid grid-cols-3 gap-2">
-                <div className="col-span-2">
-                  <strong className="text-slate-950 font-black">عنوان مختصر فعالیت:</strong> ....................................................................................................
-                </div>
-                <div>
-                  <strong className="text-slate-950 font-black">شرکت / واحد متقاضی:</strong> ....................................
-                </div>
-              </div>
+            {/* SECTION 3: WORK TYPES */}
+            <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '4px' }}>
+              <tbody>
+                <tr>
+                  <td
+                    colSpan={4}
+                    style={{
+                      backgroundColor: theme.sec3Bg,
+                      color: theme.sec3Text,
+                      padding: '2.5px 6px',
+                      fontWeight: 'bold',
+                      fontSize: '10px',
+                      textAlign: 'right'
+                    }}
+                  >
+                    ❸ نوع فعالیت و مجوزهای ضمیمه الزامی (علامت‌گذاری موارد مربوطه):
+                  </td>
+                </tr>
+                <tr style={{ backgroundColor: '#ffffff', fontSize: '8.5px', fontWeight: 'bold' }}>
+                  <td style={{ width: '25%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
+                    ☐ 🔥 کار گرم، جوشکاری و برش
+                  </td>
+                  <td style={{ width: '25%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
+                    ☐ 🪜 کار در ارتفاع بالای ۲ متر
+                  </td>
+                  <td style={{ width: '25%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}`, borderBottom: `1px solid ${theme.borderSub}` }}>
+                    ☐ 🕳️ ورود به فضای بسته (مخازن)
+                  </td>
+                  <td style={{ width: '25%', padding: '3px 5px', borderBottom: `1px solid ${theme.borderSub}` }}>
+                    ☐ ⚡ برق و تابلوهای فشار قوی
+                  </td>
+                </tr>
+                <tr style={{ backgroundColor: '#ffffff', fontSize: '8.5px', fontWeight: 'bold' }}>
+                  <td style={{ width: '25%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}` }}>
+                    ☐ 🏗️ باربرداری سنگین / جرثقیل
+                  </td>
+                  <td style={{ width: '25%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}` }}>
+                    ☐ 🧪 خطوط سیالات، اسید و بخار
+                  </td>
+                  <td style={{ width: '25%', padding: '3px 5px', borderLeft: `1px solid ${theme.borderSub}` }}>
+                    ☐ ⚙️ تعمیرات خطوط تولید
+                  </td>
+                  <td style={{ width: '25%', padding: '3px 5px' }}>
+                    ☐ سایر: ....................................
+                  </td>
+                </tr>
+              </tbody>
+            </table>
 
-              <div className="p-1.5 border-b border-slate-300">
-                <strong className="text-slate-950 font-black">شرح دقیق فعالیت، روش اجرا و ابزارآلات مورد استفاده:</strong>
-                <div className="mt-1 border-b border-dashed border-slate-400 h-4"></div>
-                <div className="mt-1 border-b border-dashed border-slate-400 h-4"></div>
-              </div>
+            {/* SECTION 4: HAZARDS & PPE */}
+            <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '4px' }}>
+              <tbody>
+                <tr>
+                  <td
+                    colSpan={2}
+                    style={{
+                      backgroundColor: theme.sec4Bg,
+                      color: theme.sec4Text,
+                      padding: '2.5px 6px',
+                      fontWeight: 'bold',
+                      fontSize: '10px',
+                      textAlign: 'right'
+                    }}
+                  >
+                    ❹ ارزیابی مخاطرات محیطی و تجهیزات حفاظت فردی الزامی (PPE):
+                  </td>
+                </tr>
+                <tr>
+                  {/* Hazards Column */}
+                  <td
+                    style={{
+                      width: '50%',
+                      padding: '4px 6px',
+                      borderLeft: `2px solid ${theme.borderMain}`,
+                      backgroundColor: theme.cardHazardBg,
+                      color: theme.cardHazardText,
+                      verticalAlign: 'top',
+                      fontSize: '8.5px'
+                    }}
+                  >
+                    <div style={{ fontWeight: 'bold', marginBottom: '3px', fontSize: '9px', color: isColor ? '#be123c' : '#000000' }}>
+                      ⚠️ الف) خطرات شناسایی شده محیط و تجهیز:
+                    </div>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', fontSize: '8.5px', fontWeight: 'bold' }}>
+                      <tbody>
+                        <tr>
+                          <td style={{ width: '50%', padding: '1.5px 0' }}>☐ سقوط فرد یا اشیاء از ارتفاع</td>
+                          <td style={{ width: '50%', padding: '1.5px 0' }}>☐ برق‌گرفتگی و شوک الکتریکی</td>
+                        </tr>
+                        <tr>
+                          <td style={{ padding: '1.5px 0' }}>☐ حریق، جرقه و انفجار گازها</td>
+                          <td style={{ padding: '1.5px 0' }}>☐ خفگی / گازهای سمی / کمبود اکسیژن</td>
+                        </tr>
+                        <tr>
+                          <td style={{ padding: '1.5px 0' }}>☐ برخورد با تجهیزات / لیفتراک</td>
+                          <td style={{ padding: '1.5px 0' }}>☐ پاشش مذاب، پلیسه یا اسید</td>
+                        </tr>
+                        <tr>
+                          <td style={{ padding: '1.5px 0' }}>☐ گیر افتادن در قطعات گردنده</td>
+                          <td style={{ padding: '1.5px 0' }}>☐ سر و صدای بیش از حد مجاز</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </td>
 
-              <div className="p-1 grid grid-cols-3 gap-1 bg-slate-50 text-slate-950 text-[9px] font-bold">
-                <div><strong>سرپرست و ناظر کار:</strong> ....................................</div>
-                <div><strong>شماره پرسنلی / ملی:</strong> ....................................</div>
-                <div><strong>شماره تماس مستقیم:</strong> ....................................</div>
-              </div>
-            </div>
+                  {/* PPE Column */}
+                  <td
+                    style={{
+                      width: '50%',
+                      padding: '4px 6px',
+                      backgroundColor: theme.cardPpeBg,
+                      color: theme.cardPpeText,
+                      verticalAlign: 'top',
+                      fontSize: '8.5px'
+                    }}
+                  >
+                    <div style={{ fontWeight: 'bold', marginBottom: '3px', fontSize: '9px', color: isColor ? '#0284c7' : '#000000' }}>
+                      🛡️ ب) تجهیزات حفاظت فردی الزامی (PPE):
+                    </div>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', fontSize: '8.5px', fontWeight: 'bold' }}>
+                      <tbody>
+                        <tr>
+                          <td style={{ width: '50%', padding: '1.5px 0' }}>☐ کلاه ایمنی چانه‌دار استاندارد</td>
+                          <td style={{ width: '50%', padding: '1.5px 0' }}>☐ کفش ایمنی پنجه فولادی</td>
+                        </tr>
+                        <tr>
+                          <td style={{ padding: '1.5px 0' }}>☐ هارنس تمام‌بدن و لنیارد</td>
+                          <td style={{ padding: '1.5px 0' }}>☐ عینک ایمنی / شیلد محافظ صورت</td>
+                        </tr>
+                        <tr>
+                          <td style={{ padding: '1.5px 0' }}>☐ دستکش نسوز / عایق / ضداسید</td>
+                          <td style={{ padding: '1.5px 0' }}>☐ کپسول اطفای حریق مستقر در محل</td>
+                        </tr>
+                        <tr>
+                          <td style={{ padding: '1.5px 0' }}>☐ ماسک تنفسی فیلتردار / هوارسان</td>
+                          <td style={{ padding: '1.5px 0' }}>☐ ارتینگ موقت و اتصال زمین</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
 
-            {/* Section 2: Validity Period */}
-            <div className="border-2 border-slate-900 mb-1.5 text-[9.5px] bg-white">
-              <div className={`${isColor ? 'bg-slate-100 text-slate-950' : 'bg-gray-100 text-black'} px-2 py-1 font-black border-b-2 border-slate-900 flex justify-between items-center`}>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-4 h-4 rounded-full bg-slate-900 text-white flex items-center justify-center text-[9px] font-black">۲</span>
-                  <span className="text-[10px]">زمان‌بندی و اعتبار مجوز کار (حداکثر یک شیفت کاری):</span>
-                </span>
-                <span className="text-[8.5px] text-slate-800 font-black">اعتبار منحصراً با تکمیل هر ۳ مرحله امضا معتبر است</span>
-              </div>
-              <div className="p-1.5 grid grid-cols-3 gap-2 text-center font-bold bg-white text-slate-950">
-                <div className="border-r border-slate-300 pr-1">
-                  شروع: مورخ <span className="font-mono font-bold">14.../...../....</span> ساعت <span className="font-mono font-bold">..... : .....</span>
-                </div>
-                <div className="border-r border-slate-300 pr-1">
-                  خاتمه: مورخ <span className="font-mono font-bold">14.../...../....</span> ساعت <span className="font-mono font-bold">..... : .....</span>
-                </div>
-                <div>
-                  تمدید اضطراری: تا ساعت <span className="font-mono font-bold">..... : .....</span> (امضای مجدد HSE: .............)
-                </div>
-              </div>
-            </div>
+            {/* SECTION 5: LOTO */}
+            <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '4px' }}>
+              <tbody>
+                <tr>
+                  <td
+                    colSpan={5}
+                    style={{
+                      backgroundColor: theme.sec5Bg,
+                      color: theme.sec5Text,
+                      padding: '2.5px 6px',
+                      fontWeight: 'bold',
+                      fontSize: '10px'
+                    }}
+                  >
+                    <div style={{ display: 'table', width: '100%' }}>
+                      <div style={{ display: 'table-cell', textAlign: 'right' }}>
+                        ❺ ایزولاسیون منابع انرژی و قفل و برچسب‌گذاری ایمنی (LOTO):
+                      </div>
+                      <div style={{ display: 'table-cell', textAlign: 'left', fontSize: '8.5px' }}>
+                        ☐ نیازمند ایزولاسیون و LOTO &nbsp;&nbsp;&nbsp;&nbsp; ☐ عدم نیاز به LOTO
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+                <tr style={{ backgroundColor: theme.tableRowBg, fontSize: '8.5px', fontWeight: 'bold', textAlign: 'center', borderBottom: `1px solid ${theme.borderSub}` }}>
+                  <td style={{ width: '6%', padding: '2.5px 3px', borderLeft: `1px solid ${theme.borderSub}` }}>ردیف</td>
+                  <td style={{ width: '28%', padding: '2.5px 3px', borderLeft: `1px solid ${theme.borderSub}` }}>منبع انرژی (برق / هیدرولیک / گاز / سیال)</td>
+                  <td style={{ width: '28%', padding: '2.5px 3px', borderLeft: `1px solid ${theme.borderSub}` }}>نقطه دقیق ایزولاسیون / تابلوی تغذیه</td>
+                  <td style={{ width: '16%', padding: '2.5px 3px', borderLeft: `1px solid ${theme.borderSub}` }}>شماره قفل و تگ (Lock #)</td>
+                  <td style={{ width: '22%', padding: '2.5px 3px' }}>نام و امضای مسئول ایزولاسیون</td>
+                </tr>
+                <tr style={{ backgroundColor: '#ffffff', fontSize: '8.5px', textAlign: 'center', height: '19px' }}>
+                  <td style={{ padding: '2px', borderLeft: `1px solid ${theme.borderSub}`, fontFamily: 'monospace', fontWeight: 'bold' }}>۱</td>
+                  <td style={{ padding: '2px', borderLeft: `1px solid ${theme.borderSub}` }}>....................................</td>
+                  <td style={{ padding: '2px', borderLeft: `1px solid ${theme.borderSub}` }}>....................................</td>
+                  <td style={{ padding: '2px', borderLeft: `1px solid ${theme.borderSub}`, fontFamily: 'monospace' }}>....................</td>
+                  <td style={{ padding: '2px' }}>....................................</td>
+                </tr>
+              </tbody>
+            </table>
 
-            {/* Section 3: Work Types & Sub-permits */}
-            <div className="border-2 border-slate-900 mb-1.5 text-[9.5px] bg-white">
-              <div className={`${isColor ? 'bg-slate-100 text-slate-950' : 'bg-gray-100 text-black'} px-2 py-1 font-black border-b-2 border-slate-900`}>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-4 h-4 rounded-full bg-slate-900 text-white flex items-center justify-center text-[9px] font-black">۳</span>
-                  <span className="text-[10px]">نوع فعالیت و مجوزهای ضمیمه الزامی (علامت‌گذاری موارد مربوطه):</span>
-                </span>
-              </div>
-              <div className="p-1.5 grid grid-cols-4 gap-1.5 text-[9px] font-bold">
-                <label className={`flex items-center gap-1.5 p-1 rounded border ${isColor ? 'bg-red-50/60 text-slate-950 border-red-300' : 'bg-white text-black border-black'}`}>
-                  <span className="inline-block w-3.5 h-3.5 border-2 border-slate-800 bg-white rounded-[2px] shrink-0"></span>
-                  <span>🔥 کار گرم / برشکاری و جوشکاری</span>
-                </label>
-                <label className={`flex items-center gap-1.5 p-1 rounded border ${isColor ? 'bg-blue-50/60 text-slate-950 border-blue-300' : 'bg-white text-black border-black'}`}>
-                  <span className="inline-block w-3.5 h-3.5 border-2 border-slate-800 bg-white rounded-[2px] shrink-0"></span>
-                  <span>🪜 کار در ارتفاع بالای ۲ متر</span>
-                </label>
-                <label className={`flex items-center gap-1.5 p-1 rounded border ${isColor ? 'bg-purple-50/60 text-slate-950 border-purple-300' : 'bg-white text-black border-black'}`}>
-                  <span className="inline-block w-3.5 h-3.5 border-2 border-slate-800 bg-white rounded-[2px] shrink-0"></span>
-                  <span>🕳️ ورود به فضای بسته (مخازن)</span>
-                </label>
-                <label className={`flex items-center gap-1.5 p-1 rounded border ${isColor ? 'bg-amber-50/60 text-slate-950 border-amber-300' : 'bg-white text-black border-black'}`}>
-                  <span className="inline-block w-3.5 h-3.5 border-2 border-slate-800 bg-white rounded-[2px] shrink-0"></span>
-                  <span>⚡ برق و تابلوهای فشار قوی</span>
-                </label>
-                <label className={`flex items-center gap-1.5 p-1 rounded border ${isColor ? 'bg-amber-50/40 text-slate-950 border-amber-300' : 'bg-white text-black border-black'}`}>
-                  <span className="inline-block w-3.5 h-3.5 border-2 border-slate-800 bg-white rounded-[2px] shrink-0"></span>
-                  <span>🏗️ باربرداری سنگین / جرثقیل</span>
-                </label>
-                <label className={`flex items-center gap-1.5 p-1 rounded border ${isColor ? 'bg-teal-50/60 text-slate-950 border-teal-300' : 'bg-white text-black border-black'}`}>
-                  <span className="inline-block w-3.5 h-3.5 border-2 border-slate-800 bg-white rounded-[2px] shrink-0"></span>
-                  <span>🧪 خطوط سیالات، اسید و بخار</span>
-                </label>
-                <label className={`flex items-center gap-1.5 p-1 rounded border ${isColor ? 'bg-slate-50 text-slate-950 border-slate-300' : 'bg-white text-black border-black'}`}>
-                  <span className="inline-block w-3.5 h-3.5 border-2 border-slate-800 bg-white rounded-[2px] shrink-0"></span>
-                  <span>⚙️ تعمیرات خطوط تولید</span>
-                </label>
-                <label className={`flex items-center gap-1.5 p-1 rounded border ${isColor ? 'bg-slate-50 text-slate-950 border-slate-300' : 'bg-white text-black border-black'}`}>
-                  <span className="inline-block w-3.5 h-3.5 border-2 border-slate-800 bg-white rounded-[2px] shrink-0"></span>
-                  <span>سایر: ....................................</span>
-                </label>
-              </div>
-            </div>
+            {/* SECTION 6: ATMOSPHERE TESTING */}
+            <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '4px' }}>
+              <tbody>
+                <tr>
+                  <td
+                    style={{
+                      backgroundColor: theme.sec6Bg,
+                      color: theme.sec6Text,
+                      padding: '2.5px 6px',
+                      fontWeight: 'bold',
+                      fontSize: '10px'
+                    }}
+                  >
+                    <div style={{ display: 'table', width: '100%' }}>
+                      <div style={{ display: 'table-cell', textAlign: 'right' }}>
+                        ❻ وضعیت اتمسفر و سنجش گازها (در صورت ورود به مخازن و کانال‌ها):
+                      </div>
+                      <div style={{ display: 'table-cell', textAlign: 'left', fontSize: '8.5px' }}>
+                        ☐ عدم نیاز &nbsp;&nbsp;&nbsp;&nbsp; ☐ سنجش گاز انجام شد و ورود مجاز است (امضای HSE: ............................)
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
 
-            {/* Section 4: Hazards & PPE */}
-            <div className="border-2 border-slate-900 mb-1.5 text-[9.5px] bg-white">
-              <div className={`${isColor ? 'bg-slate-100 text-slate-950' : 'bg-gray-100 text-black'} px-2 py-1 font-black border-b-2 border-slate-900`}>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-4 h-4 rounded-full bg-slate-900 text-white flex items-center justify-center text-[9px] font-black">۴</span>
-                  <span className="text-[10px]">ارزیابی مخاطرات محیطی و تجهیزات حفاظت فردی الزامی (PPE):</span>
-                </span>
-              </div>
-              <div className="grid grid-cols-2 divide-x divide-x-reverse divide-slate-400">
-                {/* Hazards Column */}
-                <div className="p-1.5 bg-white text-slate-950">
-                  <div className={`font-black mb-1 flex items-center gap-1 ${isColor ? 'text-red-800' : 'text-black'}`}>
-                    <span>⚠️ الف) خطرات شناسایی شده محیط و تجهیز:</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-1 text-[9px] font-bold">
-                    <div className="flex items-center gap-1">
-                      <span className="w-3 h-3 border border-slate-800 bg-white rounded-[2px] shrink-0"></span>
-                      <span>سقوط فرد یا اشیاء از ارتفاع</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="w-3 h-3 border border-slate-800 bg-white rounded-[2px] shrink-0"></span>
-                      <span>برق‌گرفتگی و شوک الکتریکی</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="w-3 h-3 border border-slate-800 bg-white rounded-[2px] shrink-0"></span>
-                      <span>حریق، جرقه و انفجار گازها</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="w-3 h-3 border border-slate-800 bg-white rounded-[2px] shrink-0"></span>
-                      <span>خفگی، کمبود اکسیژن / گاز سمی</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="w-3 h-3 border border-slate-800 bg-white rounded-[2px] shrink-0"></span>
-                      <span>برخورد با تجهیزات/لیفتراک</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="w-3 h-3 border border-slate-800 bg-white rounded-[2px] shrink-0"></span>
-                      <span>پاشش مذاب، پلیسه یا اسید</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="w-3 h-3 border border-slate-800 bg-white rounded-[2px] shrink-0"></span>
-                      <span>گیر افتادن در قطعات گردنده</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="w-3 h-3 border border-slate-800 bg-white rounded-[2px] shrink-0"></span>
-                      <span>سر و صدای بیش از حد مجاز</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* PPE Column */}
-                <div className="p-1.5 bg-white text-slate-950">
-                  <div className={`font-black mb-1 flex items-center gap-1 ${isColor ? 'text-blue-900' : 'text-black'}`}>
-                    <span>🛡️ ب) تجهیزات حفاظت فردی الزامی (PPE):</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-1 text-[9px] font-bold">
-                    <div className="flex items-center gap-1">
-                      <span className="w-3 h-3 border border-slate-800 bg-white rounded-[2px] shrink-0"></span>
-                      <span>کلاه ایمنی چانه‌دار استاندارد</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="w-3 h-3 border border-slate-800 bg-white rounded-[2px] shrink-0"></span>
-                      <span>کفش ایمنی پنجه فولادی/عایق</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="w-3 h-3 border border-slate-800 bg-white rounded-[2px] shrink-0"></span>
-                      <span>هارنس تمام‌بدن و لنیارد دوشاخه</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="w-3 h-3 border border-slate-800 bg-white rounded-[2px] shrink-0"></span>
-                      <span>عینک ایمنی / شیلد محافظ صورت</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="w-3 h-3 border border-slate-800 bg-white rounded-[2px] shrink-0"></span>
-                      <span>دستکش نسوز / عایق / ضداسید</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="w-3 h-3 border border-slate-800 bg-white rounded-[2px] shrink-0"></span>
-                      <span>کپسول اطفای حریق مستقر در محل</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="w-3 h-3 border border-slate-800 bg-white rounded-[2px] shrink-0"></span>
-                      <span>ماسک تنفسی فیلتردار / هوارسان</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="w-3 h-3 border border-slate-800 bg-white rounded-[2px] shrink-0"></span>
-                      <span>ارتینگ موقت و اتصال زمین</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Section 5: LOTO & Energy Isolation */}
-            <div className="border-2 border-slate-900 mb-1.5 text-[9.5px] bg-white">
-              <div className={`${isColor ? 'bg-slate-100 text-slate-950' : 'bg-gray-100 text-black'} px-2 py-1 font-black border-b-2 border-slate-900 flex justify-between items-center`}>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-4 h-4 rounded-full bg-slate-900 text-white flex items-center justify-center text-[9px] font-black">۵</span>
-                  <span className="text-[10px]">ایزولاسیون منابع انرژی و قفل و برچسب‌گذاری ایمنی (LOTO):</span>
-                </span>
-                <span className="font-black text-slate-900">
-                  ☐ نیازمند ایزولاسیون و LOTO &nbsp;&nbsp;&nbsp;&nbsp; ☐ عدم نیاز به LOTO
-                </span>
-              </div>
-              <table className="w-full text-center border-collapse text-[9px]">
-                <thead>
-                  <tr className={`${isColor ? 'bg-slate-50 font-black text-slate-950 border-b border-slate-400' : 'bg-gray-100 border-b border-black font-bold text-black'}`}>
-                    <th className="p-1 border-r border-slate-400 w-8">ردیف</th>
-                    <th className="p-1 border-r border-slate-400">منبع انرژی (برق / هیدرولیک / گاز / سیال)</th>
-                    <th className="p-1 border-r border-slate-400">نقطه دقیق ایزولاسیون / تابلوی تغذیه</th>
-                    <th className="p-1 border-r border-slate-400">شماره قفل و تگ (Lock #)</th>
-                    <th className="p-1">نام و امضای مسئول ایزولاسیون (برق/مکانیک)</th>
+            {/* SECTION 7: WORK CREW */}
+            <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '4px' }}>
+              <tbody>
+                <tr>
+                  <td
+                    colSpan={5}
+                    style={{
+                      backgroundColor: theme.sec7Bg,
+                      color: theme.sec7Text,
+                      padding: '2.5px 6px',
+                      fontWeight: 'bold',
+                      fontSize: '10px',
+                      textAlign: 'right'
+                    }}
+                  >
+                    ❼ اسامی و امضای اعضای گروه اجرایی (تعهد کامل به رعایت کلیه الزامات و دستورالعمل‌های ایمنی):
+                  </td>
+                </tr>
+                <tr style={{ backgroundColor: theme.tableRowBg, fontSize: '8.5px', fontWeight: 'bold', textAlign: 'center', borderBottom: `1px solid ${theme.borderSub}` }}>
+                  <td style={{ width: '6%', padding: '2.5px 2px', borderLeft: `1px solid ${theme.borderSub}` }}>ردیف</td>
+                  <td style={{ width: '32%', padding: '2.5px 2px', borderLeft: `1px solid ${theme.borderSub}` }}>نام و نام خانوادگی مجری</td>
+                  <td style={{ width: '22%', padding: '2.5px 2px', borderLeft: `1px solid ${theme.borderSub}` }}>شماره پرسنلی / کد ملی</td>
+                  <td style={{ width: '20%', padding: '2.5px 2px', borderLeft: `1px solid ${theme.borderSub}` }}>شغل / واحد اجرایی</td>
+                  <td style={{ width: '20%', padding: '2.5px 2px' }}>امضا و اثرانگشت</td>
+                </tr>
+                {[1, 2, 3, 4, 5, 6].map((row) => (
+                  <tr key={row} style={{ backgroundColor: '#ffffff', fontSize: '8.5px', textAlign: 'center', height: '18px', borderBottom: row < 6 ? `1px solid ${theme.borderSub}` : 'none' }}>
+                    <td style={{ padding: '1px', borderLeft: `1px solid ${theme.borderSub}`, fontFamily: 'monospace', fontWeight: 'bold' }}>{row}</td>
+                    <td style={{ padding: '1px', borderLeft: `1px solid ${theme.borderSub}` }}>................................................</td>
+                    <td style={{ padding: '1px', borderLeft: `1px solid ${theme.borderSub}`, fontFamily: 'monospace' }}>....................</td>
+                    <td style={{ padding: '1px', borderLeft: `1px solid ${theme.borderSub}` }}>................................</td>
+                    <td style={{ padding: '1px' }}>....................</td>
                   </tr>
-                </thead>
-                <tbody>
-                  <tr className="border-b border-slate-300 h-5">
-                    <td className="border-r border-slate-400 font-mono font-bold text-slate-900">۱</td>
-                    <td className="border-r border-slate-400">....................................</td>
-                    <td className="border-r border-slate-400">....................................</td>
-                    <td className="border-r border-slate-400 font-mono font-bold">....................</td>
-                    <td>........................................................</td>
-                  </tr>
-                  <tr className="h-5">
-                    <td className="border-r border-slate-400 font-mono font-bold text-slate-900">۲</td>
-                    <td className="border-r border-slate-400">....................................</td>
-                    <td className="border-r border-slate-400">....................................</td>
-                    <td className="border-r border-slate-400 font-mono font-bold">....................</td>
-                    <td>........................................................</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
 
-            {/* Section 6: Atmosphere & Gas Testing (Brief Notice) */}
-            <div className="border-2 border-slate-900 mb-1.5 text-[9.5px] bg-white">
-              <div className={`${isColor ? 'bg-slate-100 text-slate-950' : 'bg-gray-100 text-black'} px-2 py-1 font-black border-b-2 border-slate-900 flex justify-between items-center`}>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-4 h-4 rounded-full bg-slate-900 text-white flex items-center justify-center text-[9px] font-black">۶</span>
-                  <span className="text-[10px]">وضعیت اتمسفر و سنجش گازها (در صورت ورود به مخازن و کانال‌ها):</span>
-                </span>
-                <span className="font-black text-[9px] text-slate-900">
-                  ☐ عدم نیاز &nbsp;&nbsp;&nbsp;&nbsp; ☐ سنجش گاز انجام شد و ورود مجاز است (امضای HSE: ............................)
-                </span>
-              </div>
-            </div>
+            {/* SECTION 8: 3-STAGE ISSUANCE SIGNATURES */}
+            <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '4px' }}>
+              <tbody>
+                <tr>
+                  <td
+                    colSpan={3}
+                    style={{
+                      backgroundColor: theme.sec8Bg,
+                      color: theme.sec8Text,
+                      padding: '2.5px 6px',
+                      fontWeight: 'bold',
+                      fontSize: '10px'
+                    }}
+                  >
+                    <div style={{ display: 'table', width: '100%' }}>
+                      <div style={{ display: 'table-cell', textAlign: 'right' }}>
+                        ❽ تاییدیه و امضاهای صدور پرمیت و اعلام بلامانع بودن:
+                      </div>
+                      <div style={{ display: 'table-cell', textAlign: 'left', fontSize: '8.5px', color: theme.headerYellowText }}>
+                        شروع فعالیت منوط به اعلام بلامانع بودن ایمنی و تایید نهایی است
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+                <tr style={{ backgroundColor: '#ffffff' }}>
+                  {/* Stage 1: Applicant */}
+                  <td
+                    style={{
+                      width: '33.3%',
+                      padding: '4px 6px',
+                      borderLeft: `1px solid ${theme.borderSub}`,
+                      verticalAlign: 'top',
+                      backgroundColor: isColor ? '#fff1f2' : '#ffffff'
+                    }}
+                  >
+                    <div style={{ backgroundColor: isColor ? '#e11d48' : '#e2e8f0', color: isColor ? '#ffffff' : '#000000', padding: '2px 4px', textAlign: 'center', fontWeight: 'bold', fontSize: '9px', borderRadius: '3px' }}>
+                      مرحله ۱: درخواست واحد متقاضی
+                    </div>
+                    <div style={{ fontSize: '8px', marginTop: '3px', lineHeight: '1.4', textAlign: 'right' }}>
+                      <div>نام سرپرست: ................................</div>
+                      <div>کد پرسنلی: ................................</div>
+                      <div>تاریخ و ساعت: <span style={{ fontFamily: 'monospace' }}>..../...../&nbsp;&nbsp;14</span> - ..... : .....</div>
+                    </div>
+                    <div style={{ borderTop: `1px dashed ${theme.borderSub}`, marginTop: '4px', paddingTop: '3px', textAlign: 'center', fontSize: '8px', fontWeight: 'bold', color: isColor ? '#e11d48' : '#000000', minHeight: '26px' }}>
+                      امضا و اثرانگشت سرپرست متقاضی
+                    </div>
+                  </td>
 
-            {/* Section 7: Work Crew Table */}
-            <div className="border-2 border-slate-900 mb-1.5 text-[9.5px] bg-white">
-              <div className={`${isColor ? 'bg-slate-100 text-slate-950' : 'bg-gray-100 text-black'} px-2 py-1 font-black border-b-2 border-slate-900 flex justify-between items-center`}>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-4 h-4 rounded-full bg-slate-900 text-white flex items-center justify-center text-[9px] font-black">۷</span>
-                  <span className="text-[10px]">اسامی و امضای اعضای گروه اجرایی (تعهد کامل به رعایت کلیه الزامات و دستورالعمل‌های ایمنی):</span>
-                </span>
-              </div>
-              <table className="w-full text-center border-collapse text-[9px]">
-                <thead>
-                  <tr className={`${isColor ? 'bg-slate-50 font-black text-slate-950 border-b border-slate-400' : 'bg-gray-100 border-b border-black font-bold text-black'}`}>
-                    <th className="p-1 border-r border-slate-400 w-8">ردیف</th>
-                    <th className="p-1 border-r border-slate-400">نام و نام خانوادگی مجری</th>
-                    <th className="p-1 border-r border-slate-400">شماره پرسنلی / کد ملی</th>
-                    <th className="p-1 border-r border-slate-400">شغل / واحد اجرایی</th>
-                    <th className="p-1">امضا و اثرانگشت مجری</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="border-b border-slate-300 h-5">
-                    <td className="border-r border-slate-400 font-mono font-bold text-slate-900">۱</td>
-                    <td className="border-r border-slate-400">................................................</td>
-                    <td className="border-r border-slate-400 font-mono font-bold">....................</td>
-                    <td className="border-r border-slate-400">................................</td>
-                    <td>....................</td>
-                  </tr>
-                  <tr className="border-b border-slate-300 h-5">
-                    <td className="border-r border-slate-400 font-mono font-bold text-slate-900">۲</td>
-                    <td className="border-r border-slate-400">................................................</td>
-                    <td className="border-r border-slate-400 font-mono font-bold">....................</td>
-                    <td className="border-r border-slate-400">................................</td>
-                    <td>....................</td>
-                  </tr>
-                  <tr className="border-b border-slate-300 h-5">
-                    <td className="border-r border-slate-400 font-mono font-bold text-slate-900">۳</td>
-                    <td className="border-r border-slate-400">................................................</td>
-                    <td className="border-r border-slate-400 font-mono font-bold">....................</td>
-                    <td className="border-r border-slate-400">................................</td>
-                    <td>....................</td>
-                  </tr>
-                  <tr className="h-5">
-                    <td className="border-r border-slate-400 font-mono font-bold text-slate-900">۴</td>
-                    <td className="border-r border-slate-400">................................................</td>
-                    <td className="border-r border-slate-400 font-mono font-bold">....................</td>
-                    <td className="border-r border-slate-400">................................</td>
-                    <td>....................</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+                  {/* HSE Clearance - Not a stage number, simply 'بلامانع بودن ایمنی' */}
+                  <td
+                    style={{
+                      width: '33.3%',
+                      padding: '4px 6px',
+                      borderLeft: `1px solid ${theme.borderSub}`,
+                      verticalAlign: 'top',
+                      backgroundColor: isColor ? '#f0fdf4' : '#ffffff'
+                    }}
+                  >
+                    <div style={{ backgroundColor: isColor ? '#059669' : '#e2e8f0', color: isColor ? '#ffffff' : '#000000', padding: '2px 4px', textAlign: 'center', fontWeight: 'bold', fontSize: '9px', borderRadius: '3px' }}>
+                      نظریه ایمنی و HSE (اعلام بلامانع بودن)
+                    </div>
+                    <div style={{ fontSize: '8px', marginTop: '3px', lineHeight: '1.4', textAlign: 'right' }}>
+                      <div>کارشناس HSE: ................................</div>
+                      <div>نظریه: ☑ بلامانع است ☐ با شروط ایمنی</div>
+                      <div>تاریخ و ساعت: <span style={{ fontFamily: 'monospace' }}>..../...../&nbsp;&nbsp;14</span> - ..... : .....</div>
+                    </div>
+                    <div style={{ borderTop: `1px dashed ${theme.borderSub}`, marginTop: '4px', paddingTop: '3px', textAlign: 'center', fontSize: '8px', fontWeight: 'bold', color: isColor ? '#059669' : '#000000', minHeight: '26px' }}>
+                      امضا و مهر کارشناس ایمنی (بلامانع)
+                    </div>
+                  </td>
 
-            {/* Section 8: 3-Stage Official Workflow Issuance Signatures */}
-            <div className="border-2 border-slate-900 bg-white p-1.5 mb-1.5 text-[9.5px]">
-              <div className="text-[10px] font-black border-b-2 border-slate-900 pb-1 mb-1.5 flex justify-between items-center text-slate-950">
-                <span className="flex items-center gap-1.5">
-                  <span className="w-4 h-4 rounded-full bg-slate-900 text-white flex items-center justify-center text-[9px] font-black">۸</span>
-                  <span>تاییدیه و امضاهای ۳ مرحله‌ای صدور پرمیت (گردش کار رسمی):</span>
-                </span>
-                <span className={`text-[8.5px] font-black ${isColor ? 'text-red-800 bg-red-50 px-2 py-0.5 rounded border border-red-300' : 'text-black'}`}>
-                  بدون تکمیل هر ۳ مرحله شروع کار تخلف محسوب می‌شود
-                </span>
-              </div>
+                  {/* Stage 2 / Final Approval */}
+                  <td
+                    style={{
+                      width: '33.4%',
+                      padding: '4px 6px',
+                      verticalAlign: 'top',
+                      backgroundColor: isColor ? '#eff6ff' : '#ffffff'
+                    }}
+                  >
+                    <div style={{ backgroundColor: isColor ? '#2563eb' : '#e2e8f0', color: isColor ? '#ffffff' : '#000000', padding: '2px 4px', textAlign: 'center', fontWeight: 'bold', fontSize: '9px', borderRadius: '3px' }}>
+                      مرحله ۲: تایید نهایی و صدور مجوز شروع کار
+                    </div>
+                    <div style={{ fontSize: '8px', marginTop: '3px', lineHeight: '1.4', textAlign: 'right' }}>
+                      <div>نام و سمت مسئول: ................................</div>
+                      <div>کد پرسنلی: ................................</div>
+                      <div>تاریخ و ساعت: <span style={{ fontFamily: 'monospace' }}>..../...../&nbsp;&nbsp;14</span> - ..... : .....</div>
+                    </div>
+                    <div style={{ borderTop: `1px dashed ${theme.borderSub}`, marginTop: '4px', paddingTop: '3px', textAlign: 'center', fontSize: '8px', fontWeight: 'bold', color: isColor ? '#2563eb' : '#000000', minHeight: '26px' }}>
+                      امضا و تایید مدیر کارخانه / بهره‌برداری
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
 
-              <div className="grid grid-cols-3 gap-2 text-center">
-                {/* Stage 1: Applicant */}
-                <div className={`border-2 ${isColor ? 'border-slate-800 bg-slate-50/50' : 'border-black bg-white'} rounded p-1 flex flex-col justify-between h-24`}>
-                  <div className={`${isColor ? 'bg-slate-100 text-slate-950 border-b border-slate-400' : 'bg-gray-100 text-black border-b border-black'} py-0.5 rounded-t text-center`}>
-                    <div className="font-black text-[9.5px]">مرحله ۱: درخواست واحد متقاضی</div>
-                    <div className="text-[8px] text-slate-600 font-bold">سرپرست متقاضی (تولید / نت / برق / تاسیسات)</div>
-                  </div>
-                  <div className="text-[8.5px] text-right space-y-0.5 my-0.5 font-vazir font-bold text-slate-950">
-                    <div>نام سرپرست: ................................</div>
-                    <div>کد پرسنلی: ................................</div>
-                    <div>تاریخ و ساعت: <span className="font-mono text-[8.5px]">14.../...../.... - ..... : .....</span></div>
-                  </div>
-                  <div className="border-t border-dashed border-slate-400 pt-0.5 text-[8px] font-black text-slate-800">
-                    محل امضا و اثرانگشت سرپرست متقاضی
-                  </div>
-                </div>
+            {/* SECTION 9: PERMIT CLOSURE */}
+            <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}`, marginBottom: '4px' }}>
+              <tbody>
+                <tr>
+                  <td
+                    colSpan={3}
+                    style={{
+                      backgroundColor: theme.sec9Bg,
+                      color: theme.sec9Text,
+                      padding: '2.5px 6px',
+                      fontWeight: 'bold',
+                      fontSize: '10px'
+                    }}
+                  >
+                    <div style={{ display: 'table', width: '100%' }}>
+                      <div style={{ display: 'table-cell', textAlign: 'right' }}>
+                        ❾ بستن، نظافت، تحویل و اختتام مجوز کار (در پایان فعالیت یا شیفت):
+                      </div>
+                      <div style={{ display: 'table-cell', textAlign: 'left', fontSize: '8.5px' }}>
+                        ☐ نظافت کامل محیط &nbsp;&nbsp; ☐ جمع‌آوری ابزار &nbsp;&nbsp; ☐ بازگشایی LOTO
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+                <tr style={{ backgroundColor: '#ffffff', fontSize: '8px' }}>
+                  <td style={{ width: '33.3%', padding: '3px 6px', borderLeft: `1px solid ${theme.borderSub}`, textAlign: 'right' }}>
+                    <strong>الف) تحویل کار توسط مجری:</strong>
+                    <div style={{ marginTop: '1px' }}>عملیات به پایان رسید و محل پاکسازی شد.</div>
+                    <div style={{ marginTop: '2px' }}>نام و امضا: .................... ساعت: .....:.....</div>
+                  </td>
+                  <td style={{ width: '33.3%', padding: '3px 6px', borderLeft: `1px solid ${theme.borderSub}`, textAlign: 'right' }}>
+                    <strong>ب) تایید سرپرست بهره‌برداری:</strong>
+                    <div style={{ marginTop: '1px' }}>تجهیز تست و تحویل واحد گردید.</div>
+                    <div style={{ marginTop: '2px' }}>نام و امضا: .................... ساعت: .....:.....</div>
+                  </td>
+                  <td style={{ width: '33.4%', padding: '3px 6px', textAlign: 'right' }}>
+                    <strong>ج) ابطال نهایی پرمیت توسط HSE:</strong>
+                    <div style={{ marginTop: '1px' }}>پرمیت باطل و در سوابق بایگانی شد.</div>
+                    <div style={{ marginTop: '2px' }}>نام و امضا: .................... تاریخ: <span style={{ fontFamily: 'monospace' }}>..../...../&nbsp;&nbsp;14</span></div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
 
-                {/* Stage 2: HSE */}
-                <div className={`border-2 ${isColor ? 'border-slate-800 bg-slate-50/50' : 'border-black bg-white'} rounded p-1 flex flex-col justify-between h-24`}>
-                  <div className={`${isColor ? 'bg-slate-100 text-slate-950 border-b border-slate-400' : 'bg-gray-100 text-black border-b border-black'} py-0.5 rounded-t text-center`}>
-                    <div className="font-black text-[9.5px]">مرحله ۲: تاییدیه ایمنی و صدور مجوز</div>
-                    <div className="text-[8px] text-slate-600 font-bold">واحد بهداشت، ایمنی و محیط زیست (HSE)</div>
-                  </div>
-                  <div className="text-[8.5px] text-right space-y-0.5 my-0.5 font-vazir font-bold text-slate-950">
-                    <div>نام کارشناس HSE: ................................</div>
-                    <div>کد پرسنلی: ................................</div>
-                    <div>تاریخ و ساعت: <span className="font-mono text-[8.5px]">14.../...../.... - ..... : .....</span></div>
-                  </div>
-                  <div className="border-t border-dashed border-slate-400 pt-0.5 text-[8px] font-black text-slate-800">
-                    محل امضا و مهر کارشناس ایمنی (HSE)
-                  </div>
-                </div>
+            {/* SECTION 10: OBSERVATIONS, INCIDENTS & SAFETY NOTES */}
+            <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `2px solid ${theme.borderMain}` }}>
+              <tbody>
+                <tr>
+                  <td
+                    style={{
+                      backgroundColor: theme.sec10Bg,
+                      color: theme.sec10Text,
+                      padding: '2.5px 6px',
+                      fontWeight: 'bold',
+                      fontSize: '10px'
+                    }}
+                  >
+                    <div style={{ display: 'table', width: '100%' }}>
+                      <div style={{ display: 'table-cell', textAlign: 'right' }}>
+                        ❿ ثبت مشاهدات، رویدادها، شبه‌حوادث و توضیحات تکمیلی (واحد ایمنی / سرپرست):
+                      </div>
+                      <div style={{ display: 'table-cell', textAlign: 'left', fontSize: '8.5px' }}>
+                        وقوع رویداد/شبه‌حادثه: ☐ بله (پیوست گزارش) &nbsp; ☐ خیر
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+                <tr style={{ backgroundColor: '#ffffff', fontSize: '8.5px' }}>
+                  <td style={{ padding: '4px 8px', textAlign: 'right' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#334155', fontSize: '8.5px', marginBottom: '3px', fontWeight: 'bold' }}>
+                      <span>مشاهدات حین کار، وضعیت ایمنی، شرایط ناایمن و توصیه‌های ایمنی:</span>
+                      <span>نام، سمت و امضای ثبت‌کننده / کارشناس HSE: ....................................................</span>
+                    </div>
+                    <div style={{ borderBottom: `1px dashed ${theme.borderSub}`, height: '16px', width: '100%' }}></div>
+                    <div style={{ borderBottom: `1px dashed ${theme.borderSub}`, height: '16px', width: '100%', marginTop: '3px' }}></div>
+                    <div style={{ borderBottom: `1px dashed ${theme.borderSub}`, height: '16px', width: '100%', marginTop: '3px' }}></div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
 
-                {/* Stage 3: Plant Operations Manager */}
-                <div className={`border-2 ${isColor ? 'border-slate-800 bg-slate-50/50' : 'border-black bg-white'} rounded p-1 flex flex-col justify-between h-24`}>
-                  <div className={`${isColor ? 'bg-slate-100 text-slate-950 border-b border-slate-400' : 'bg-gray-100 text-black border-b border-black'} py-0.5 rounded-t text-center`}>
-                    <div className="font-black text-[9.5px]">مرحله ۳: تایید نهایی و مجوز شروع کار</div>
-                    <div className="text-[8px] text-slate-600 font-bold">سرپرست بهره‌برداری / مدیر کارخانه / معاونت</div>
-                  </div>
-                  <div className="text-[8.5px] text-right space-y-0.5 my-0.5 font-vazir font-bold text-slate-950">
-                    <div>نام و سمت مسئول: ................................</div>
-                    <div>کد پرسنلی: ................................</div>
-                    <div>تاریخ و ساعت: <span className="font-mono text-[8.5px]">14.../...../.... - ..... : .....</span></div>
-                  </div>
-                  <div className="border-t border-dashed border-slate-400 pt-0.5 text-[8px] font-black text-slate-800">
-                    محل امضا و تایید مدیر کارخانه / بهره‌برداری
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Section 9: Permit Closure & Handover */}
-            <div className="border-2 border-slate-900 p-1.5 bg-white text-[9.5px]">
-              <div className={`${isColor ? 'bg-slate-100 text-slate-950' : 'bg-gray-100 text-black'} px-2 py-1 font-black border-b-2 border-slate-900 flex justify-between items-center mb-1`}>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-4 h-4 rounded-full bg-slate-900 text-white flex items-center justify-center text-[9px] font-black">۹</span>
-                  <span className="text-[10px]">بستن، نظافت، تحویل و اختتام مجوز کار (در پایان فعالیت یا شیفت):</span>
-                </span>
-                <span className="font-black text-[9px] text-slate-900">
-                  ☐ نظافت کامل محیط &nbsp;&nbsp;&nbsp;&nbsp; ☐ جمع‌آوری ابزار &nbsp;&nbsp;&nbsp;&nbsp; ☐ بازگشایی قفل‌های LOTO
-                </span>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="border-r border-slate-400 p-1 rounded flex flex-col justify-between h-16 text-[8.5px]">
-                  <div>
-                    <div className="font-black text-slate-950">تحویل‌دهنده (سرپرست متقاضی)</div>
-                    <div className="text-slate-600 text-[8px] font-bold">اتمام فعالیت، نظافت و تحویل سالم محیط</div>
-                  </div>
-                  <div className="border-t border-dashed border-slate-400 pt-0.5 font-bold">
-                    نام و امضا: .................... | تاریخ: <span className="font-mono">14.../...../....</span>
-                  </div>
-                </div>
-
-                <div className="border-r border-slate-400 p-1 rounded flex flex-col justify-between h-16 text-[8.5px]">
-                  <div>
-                    <div className="font-black text-slate-950">تایید ایمنی و بازگشایی LOTO (HSE)</div>
-                    <div className="text-slate-600 text-[8px] font-bold">بررسی ایمنی محیط و رفع موانع</div>
-                  </div>
-                  <div className="border-t border-dashed border-slate-400 pt-0.5 font-bold">
-                    نام و امضا: .................... | تاریخ: <span className="font-mono">14.../...../....</span>
-                  </div>
-                </div>
-
-                <div className="p-1 rounded flex flex-col justify-between h-16 text-[8.5px]">
-                  <div>
-                    <div className="font-black text-slate-950">تایید نهایی اختتام (مدیر کارخانه)</div>
-                    <div className="text-slate-600 text-[8px] font-bold">تحویل خط و اجازه برق‌دار کردن و راه‌اندازی</div>
-                  </div>
-                  <div className="border-t border-dashed border-slate-400 pt-0.5 font-bold">
-                    نام و امضا: .................... | تاریخ: <span className="font-mono">14.../...../....</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Optional Guidelines & Safety Rules Notice */}
-            {includeGuidelines && (
-              <div className="mt-1.5 p-1.5 border-2 border-slate-900 bg-slate-50 text-slate-950 text-[8.5px] leading-snug rounded">
-                <strong className="flex items-center gap-1 text-slate-950 font-black">
-                  <span>📌</span> راهنمای تکمیل دستی و الزامات اساسی ایمنی دانیال استیل:
-                </strong>
-                <ol className="list-decimal list-inside mt-0.5 space-y-0.5 font-bold text-slate-800">
-                  <li>این برگه پرمیت اصلی است و باید در تمام مدت اجرای فعالیت در محل در دیدرس الصاق گردد.</li>
-                  <li>در صورت بروز شرایط اضطراری، صدای آژیر خطر یا تغییر نامساعد شرایط جوی/محیطی، کار بلافاصله متوقف و پرمیت باطل می‌گردد.</li>
-                  <li>هرگونه قلم‌خوردگی، دستکاری ساعت یا عدم وجود امضای هر یک از ۳ مرحله، مجوز را از درجه اعتبار ساقط می‌نماید.</li>
-                </ol>
-              </div>
-            )}
-
-            {/* Document Footnote */}
-            <div className="mt-1 pt-1 border-t border-slate-400 flex justify-between items-center text-[7.5px] font-mono font-bold text-slate-700">
-              <span>گروه صنعتی دانیال استیل • سیستم مدیریت سلامت، ایمنی و محیط زیست (HSE-MS)</span>
-              <span>کد سند: {blankFormCode} | ویرایش ۰۳ | فرمت استاندارد برگه A4</span>
-              <span>تلفن فوریت‌های پزشکی: ۱۱۵ | امداد و نجات: ۱۲۵</span>
-            </div>
-
-          </div>
-
-        </div>
-
-        {/* Modal Footer */}
-        <div className="p-3 bg-[#141417] border-t border-white/10 flex items-center justify-between shrink-0 print:hidden text-xs">
-          <div className="flex items-center gap-2 text-white/70">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span className="text-[0.75rem] font-vazir">
-              ابعاد خروجی استاندارد ۲۱۰ در ۲۹۷ میلی‌متر (A4 Portrait) سازگار با انواع چاپگرهای رنگی اداری و صنعتی
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={onClose}
-              className="px-4 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded font-vazir text-xs cursor-pointer transition-colors"
-            >
-              بستن
-            </button>
           </div>
         </div>
 
@@ -727,4 +868,3 @@ export default function BlankPermitPrintModal({ onClose }: BlankPermitPrintModal
     </div>
   );
 }
-

@@ -371,20 +371,31 @@ body {
   }
 }
 
-/* High Contrast Print Utility (For Optional B&W Mode) */
-.print-high-contrast,
-.print-high-contrast * {
+/* High Contrast Print Utility (For B&W Mode) */
+.print-high-contrast {
+  color: #000000;
+}
+
+.print-high-contrast .bw-header {
+  background-color: #e2e8f0 !important;
   color: #000000 !important;
-  text-shadow: none !important;
+  border-color: #000000 !important;
+}
+
+.print-high-contrast .bw-badge {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border-color: #000000 !important;
 }
 
 @media print {
-  .print-high-contrast,
-  .print-high-contrast * {
+  .print-high-contrast {
     color: #000000 !important;
-    text-shadow: none !important;
+  }
+  .print-high-contrast table,
+  .print-high-contrast td,
+  .print-high-contrast th,
+  .print-high-contrast div {
     border-color: #000000 !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
   }
 }
